@@ -1,0 +1,15 @@
+{
+  "name": "social-scraper",
+  "displayName": "Social Scraper",
+  "description": "Reads public posts, profiles, comments, search results and video transcripts from 17 social networks, and watches accounts for new posts.",
+  "author": { "name": "Social Scraper", "email": "support@socialscraper.ai", "url": "https://socialscraper.ai" },
+  "homepage": "https://socialscraper.ai/docs/mcp",
+  "privacyPolicyUrl": "https://socialscraper.ai/privacy",
+  "repository": "https://github.com/vadympetryshyn/social-scraper",
+  "license": "MIT",
+  "keywords": ["social media data", "mcp", "x", "instagram", "tiktok", "youtube transcript", "reddit", "linkedin", "social listening"],
+  "skills": "./skill/",
+  "mcpServers": {
+    "social-scraper": { "type": "http", "url": "https://api.socialscraper.ai/mcp" }
+  }
+}

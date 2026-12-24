@@ -1,0 +1,13 @@
+{
+  "name": "social-scraper",
+  "description": "Social Scraper for Claude Code: its MCP server and its agent skill",
+  "owner": { "name": "Social Scraper", "email": "support@socialscraper.ai" },
+  "plugins": [
+    {
+      "name": "social-scraper",
+      "source": "./",
+      "description": "Reads public posts, profiles, comments, search results and video transcripts from 17 social networks, and watches accounts for new posts.",
+      "category": "productivity"
+    }
+  ]
+}
