@@ -3,7 +3,7 @@
 Public social media from 17 networks in one shape: profiles, posts, comments, search, transcripts and video. Python 3.9 or later, nothing else to install.
 
 ```sh
-pip install social-scraper
+pip install https://github.com/vadympetryshyn/social-scraper/releases/download/v0.1.0/social_scraper-0.1.0-py3-none-any.whl
 ```
 
 ```python
