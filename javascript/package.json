@@ -1,0 +1,16 @@
+{
+  "name": "social-scraper",
+  "version": "0.1.0",
+  "description": "Read public social media: profiles, posts, comments, search and video from 17 networks in one shape.",
+  "license": "MIT",
+  "author": "Social Scraper (https://socialscraper.ai)",
+  "homepage": "https://socialscraper.ai/docs/api",
+  "repository": { "type": "git", "url": "git+https://github.com/vadympetryshyn/social-scraper.git", "directory": "javascript" },
+  "keywords": ["social media", "scraper", "api", "instagram", "tiktok", "youtube", "twitter", "reddit", "linkedin", "transcript"],
+  "type": "module",
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "types": "./index.d.ts",
+  "files": ["index.js", "index.d.ts", "calls.js", "types.d.ts", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" }
+}

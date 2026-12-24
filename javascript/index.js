@@ -1,0 +1,125 @@
+// One small client over the REST API: a call, a list page by page, a long call waited for, errors by code. No dependencies.
+import { calls } from './calls.js';
+
+const VERSION = '0.1.0';
+/** Another one: `apiUrl` or SOCIALSCRAPER_API_URL. */
+const API_URL = 'https://api.socialscraper.ai';
+const TRIES = 5;
+const env = globalThis.process?.env ?? {};
+const pause = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+const text = (value) => (value instanceof Date ? value.toISOString() : Array.isArray(value) ? value.join(',') : String(value));
+
+export class SocialScraperError extends Error {
+  constructor(code, message, { status = 0, retryable = false, request_id = null, details } = {}) {
+    super(`${code}: ${message}`);
+    Object.assign(this, { name: 'SocialScraperError', code, status, retryable, requestId: request_id, details: details ?? {} });
+  }
+}
+export class StillRunning extends SocialScraperError {
+  constructor(jobId) {
+    super('still_running', `The work goes on as job ${jobId}: ask for it with getJob.`, { status: 202, retryable: true });
+    Object.assign(this, { name: 'StillRunning', jobId });
+  }
+}
+
+export class Client {
+  #key; #url;
+  constructor({ apiKey = env.SOCIALSCRAPER_API_KEY, apiUrl = env.SOCIALSCRAPER_API_URL || API_URL, timeout = 60, wait = 900 } = {}) {
+    if (!apiKey) throw new Error('Give `apiKey`, or set SOCIALSCRAPER_API_KEY: a key from the dashboard, ssk_...');
+    if (!apiUrl) throw new Error('Give `apiUrl`, or set SOCIALSCRAPER_API_URL.');
+    this.#key = apiKey;
+    this.#url = apiUrl.replace(/\/+$/, '').replace(/\/v1$/, '');
+    this.timeout = timeout;
+    this.wait = wait;
+  }
+  async #send(method, path, headers, body) {
+    let response, raw;
+    try {
+      // `redirect: 'error'`: the key goes to the API's own address and nowhere else.
+      response = await fetch(this.#url + path, { method, body, redirect: 'error', signal: AbortSignal.timeout(this.timeout * 1000),
+        headers: { authorization: `Bearer ${this.#key}`, accept: 'application/json', 'user-agent': `socialscraper-js/${VERSION}`, ...headers } });
+      raw = await response.text();
+    } catch (lost) { // the line dropped, or nothing answered in time
+      return { status: 0, answer: { error: { code: 'offline', message: String(lost?.cause ?? lost), retryable: true } } };
+    }
+    try {
+      return { status: response.status, answer: raw ? JSON.parse(raw) : null };
+    } catch {
+      return { status: response.status, answer: { error: { code: 'unavailable', message: `The server answered ${response.status} with no JSON.`, retryable: response.status >= 500 } } };
+    }
+  }
+  /** One call, tried again where that is safe. A read, and a change that is `keyed`, carries one idempotency key through its tries, so it is done and paid for once. */
+  async call(method, path, query = {}, body, keyed = false) {
+    const asked = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, text(v)])).toString();
+    let at = asked ? `${path}?${asked}` : path;
+    const safe = keyed || method === 'GET';
+    let headers = { ...(safe && { 'idempotency-key': crypto.randomUUID() }), ...(body && { 'content-type': 'application/json' }) };
+    const sent = body && JSON.stringify(body);
+    const until = Date.now() + this.wait * 1000;
+    for (let tries = 0, job; ;) {
+      const { status, answer } = await this.#send(method, at, headers, sent);
+      if (status === 202 || answer?.error?.code === 'in_progress') {
+        if (status === 202) { job = answer.job.id; at = `/v1/jobs/${job}`; headers = {}; }
+        if (Date.now() <= until) { await pause(3); continue; }
+        if (job) throw new StillRunning(job);
+      }
+      if (!answer?.error && status >= 200 && status < 300) return answer;
+      const error = answer?.error ?? { code: 'unavailable', message: `The server answered ${status}.` };
+      tries += 1;
+      // What changes something is sent again only when the API says it did not begin.
+      const again = error.retryable && (safe || error.code === 'rate_limited');
+      if (!again || tries >= TRIES || Date.now() > until) throw new SocialScraperError(error.code, error.message, { ...error, status });
+      await pause(error.details?.retry_after || 2 ** (tries - 1));
+    }
+  }
+  /** A list's answers, page by page. Each page is a call and costs as one. */
+  async* pages(operation, question = {}) {
+    for (let cursor = question.cursor; ;) {
+      const answer = await this[operation]({ ...question, cursor });
+      yield answer;
+      if (!answer.page?.has_more || !answer.page.cursor) return;
+      cursor = answer.page.cursor;
+    }
+  }
+  /** A list's items, one by one, at most `most`: no page past the last one needed is read or paid for. */
+  async* each(operation, question = {}, { most = 100 } = {}) {
+    if (most < 1) return;
+    let given = 0;
+    for await (const answer of this.pages(operation, question)) {
+      for (const item of answer.data) {
+        yield item;
+        if (++given >= most) return;
+      }
+    }
+  }
+}
+for (const [name, { method, path, inPath, body, keyed }] of Object.entries(calls)) {
+  Client.prototype[name] = async function (question = {}) {
+    const rest = { ...question };
+    const at = path.replace(/\{(\w+)\}/g, (_, key) => {
+      if (!rest[key]) throw new TypeError(`${name} needs \`${key}\`.`);
+      const value = encodeURIComponent(rest[key]);
+      delete rest[key];
+      return value;
+    });
+    return body ? this.call(method, at, {}, rest, keyed) : this.call(method, at, inPath ? {} : rest);
+  };
+}
+
+const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+/** The event of a webhook we sent; throws when its signature or its time is wrong. `body`: the raw text or bytes, before any parsing. */
+export async function verifyWebhook(secret, headers, body, { within = 300 } = {}) {
+  const sent = new Headers(headers);
+  const id = sent.get('webhook-id') ?? '';
+  const at = sent.get('webhook-timestamp') ?? '';
+  if (!/^\d+$/.test(at) || Math.abs(Date.now() / 1000 - Number(at)) > within) throw new Error('The webhook has no time, or is too old.');
+  const raw = typeof body === 'string' ? body : new TextDecoder().decode(body);
+  const key = await crypto.subtle.importKey('raw', bytes(secret.replace(/^whsec_/, '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  for (const one of (sent.get('webhook-signature') ?? '').split(' ')) {
+    if (!one.startsWith('v1,')) continue;
+    let mark;
+    try { mark = bytes(one.slice(3)); } catch { continue; }
+    if (await crypto.subtle.verify('HMAC', key, mark, new TextEncoder().encode(`${id}.${at}.${raw}`))) return JSON.parse(raw);
+  }
+  throw new Error('The webhook’s signature is wrong.');
+}
