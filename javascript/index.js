@@ -1,7 +1,7 @@
 // One small client over the REST API: a call, a list page by page, a long call waited for, errors by code. No dependencies.
 import { calls } from './calls.js';
 
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 /** Another one: `apiUrl` or SOCIALSCRAPER_API_URL. */
 const API_URL = 'https://api.socialscraper.ai';
 const TRIES = 5;
