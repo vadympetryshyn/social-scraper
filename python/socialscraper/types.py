@@ -235,7 +235,7 @@ class EventsMeta(TypedDict):
 
 class File(TypedDict):
     type: Literal["image", "video", "audio"]
-    #: Our copy. Anyone who has the link can open it until `expires_at`: an hour.
+    #: Our copy. Anyone who has the link can open it until `expires_at`: an hour. It may answer with a redirect: follow it.
     url: str
     mime: str
     size_bytes: int

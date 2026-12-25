@@ -214,7 +214,7 @@ export interface EventsMeta {
 
 export interface File {
   type: "image" | "video" | "audio";
-  /** Our copy. Anyone who has the link can open it until `expires_at`: an hour. */
+  /** Our copy. Anyone who has the link can open it until `expires_at`: an hour. It may answer with a redirect: follow it. */
   url: string;
   mime: string;
   size_bytes: number;
