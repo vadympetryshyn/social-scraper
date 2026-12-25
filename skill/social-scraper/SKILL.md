@@ -36,8 +36,8 @@ curl -sG "$SOCIALSCRAPER_API_URL/v1/posts" -H "Authorization: Bearer $SOCIALSCRA
 | The same on several networks | `/v1/search/many?query=...&networks=x,reddit` | `max_credits` |
 | The same of many accounts or posts (up to 100) | `POST /v1/batches`, below | `max_credits` |
 | What is said in a video | `/v1/transcript` | |
-| What is seen in it | `/v1/video` | `frames=6`; `describe=true` has it watched whole, for more credits |
-| The files of a post | `/v1/media` | |
+| What is seen in it | `/v1/video` | up to 12 stills in the price; `every_s=1` with `from_s`, `to_s` looks closer, 1 credit for each still past 12, 60 a call; `describe=true` has it watched whole, for more credits |
+| The files of a post | `/v1/media` | the links work for an hour; with `ffmpeg` here you can cut the video yourself |
 | What is popular now | `/v1/trending?network=...` | `region=US` (X, YouTube, TikTok, Pinterest) |
 
 What each network offers, in which `kind` and `sort`, and for how many credits: `GET /v1/capabilities` (free, no key). Read it before an unusual call or a dear one.

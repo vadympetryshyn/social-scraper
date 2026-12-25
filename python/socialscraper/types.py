@@ -235,10 +235,12 @@ class EventsMeta(TypedDict):
 
 class File(TypedDict):
     type: Literal["image", "video", "audio"]
-    #: Our copy. Anyone who has the link can open it until `expires_at`.
+    #: Our copy. Anyone who has the link can open it until `expires_at`: an hour.
     url: str
     mime: str
     size_bytes: int
+    #: Of a video.
+    duration_s: float | None
     expires_at: str
 
 
@@ -251,7 +253,9 @@ class FilterOffer(TypedDict):
 
 class Frame(TypedDict):
     at_s: float
+    #: Our copy, for whoever has the link, until `expires_at`: an hour.
     url: str
+    expires_at: str | None
 
 
 class GetMediaAnswer(TypedDict):
@@ -651,4 +655,3 @@ class Video(TypedDict):
     frames: list[Frame]
     #: What a model saw and heard watching the whole video, when asked for with `describe`.
     description: Description | None
-    file: File | None

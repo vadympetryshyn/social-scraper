@@ -3,7 +3,7 @@
 Public social media from 17 networks in one shape: profiles, posts, comments, search, transcripts and video. Node 20 or later, typed, nothing else to install. Keep your key on a server, never in a web page.
 
 ```sh
-npm install https://github.com/vadympetryshyn/social-scraper/releases/download/v0.1.1/social-scraper-0.1.1.tgz
+npm install https://github.com/vadympetryshyn/social-scraper/releases/download/v0.1.2/social-scraper-0.1.2.tgz
 ```
 
 ```js

@@ -214,10 +214,12 @@ export interface EventsMeta {
 
 export interface File {
   type: "image" | "video" | "audio";
-  /** Our copy. Anyone who has the link can open it until `expires_at`. */
+  /** Our copy. Anyone who has the link can open it until `expires_at`: an hour. */
   url: string;
   mime: string;
   size_bytes: number;
+  /** Of a video. */
+  duration_s: number | null;
   expires_at: string;
 }
 
@@ -230,7 +232,9 @@ export interface FilterOffer {
 
 export interface Frame {
   at_s: number;
+  /** Our copy, for whoever has the link, until `expires_at`: an hour. */
   url: string;
+  expires_at: string | null;
 }
 
 export interface GetMediaAnswer {
@@ -628,7 +632,6 @@ export interface Video {
   frames: Frame[];
   /** What a model saw and heard watching the whole video, when asked for with `describe`. */
   description: Description | null;
-  file: File | null;
 }
 
 /** Every operation of the API. */
@@ -803,18 +806,24 @@ export interface Calls {
     /** When a video has no captions, recognise its speech: 10 credits a started minute. */
     listen?: boolean;
   }): Promise<GetTranscriptAnswer>;
-  /** A post's video taken apart: its captions, still frames and a link to the file; with `describe`, a model watches it whole and tells it. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, unless `describe` is on, whose price takes that in. */
+  /** A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour, unless `describe` is on, whose price takes that in. */
   getVideo(question: {
     /** The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat. */
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** Still frames, spread evenly over the video. */
-    frames?: number;
+    /** A still every so many seconds, 1 at the densest. Left out: about one in 5 seconds, 6 to 12 in all. Up to 60 stills a call, each past 12 adds 1 credit. */
+    every_s?: number | null;
+    /** Stills only from this second on. */
+    from_s?: number | null;
+    /** Stills only up to this second. */
+    to_s?: number | null;
+    /** Exactly so many stills, spread evenly, in place of `every_s`. 0: none. */
+    frames?: number | null;
     /** Have a model watch the whole video with its sound and tell it: a summary and, scene by scene, what is seen, the text on screen and the sound; its speech written down too when it has no captions. 25 credits a started minute, videos up to 60 minutes. */
     describe?: boolean;
   }): Promise<GetVideoAnswer>;
-  /** Copies of a post's images and videos, by links that work until `expires_at`, 12 to 24 hours. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first. */
+  /** Copies of a post's images and videos, by links that work for an hour, until `expires_at`; then ask again. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour. So does each started 15 MB of Truth Social images after the first. */
   getMedia(question: {
     /** The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat. */
     target: string;

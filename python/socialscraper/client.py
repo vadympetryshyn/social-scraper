@@ -14,7 +14,7 @@ from http.client import HTTPException
 from typing import Any
 from urllib import error, parse, request
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 #: Another one: `api_url=` or SOCIALSCRAPER_API_URL.
 API_URL = "https://api.socialscraper.ai"
 TRIES = 5

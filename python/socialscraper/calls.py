@@ -282,21 +282,32 @@ class Client(Caller):
         target: str,
         *,
         network: Network | None = None,
+        every_s: float | None = None,
+        from_s: float | None = None,
+        to_s: float | None = None,
         frames: int | None = None,
         describe: bool | None = None,
     ) -> GetVideoAnswer:
-        """A post's video taken apart: its captions, still frames and a link to the file; with `describe`, a model watches it whole and tells it. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, unless `describe` is on, whose price takes that in.
+        """A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour, unless `describe` is on, whose price takes that in.
 
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
-        frames: Still frames, spread evenly over the video.
+        every_s: A still every so many seconds, 1 at the densest. Left out: about one in 5 seconds, 6 to 12 in all. Up to 60 stills a call,
+            each past 12 adds 1 credit.
+        from_s: Stills only from this second on.
+        to_s: Stills only up to this second.
+        frames: Exactly so many stills, spread evenly, in place of `every_s`. 0: none.
         describe: Have a model watch the whole video with its sound and tell it: a summary and, scene by scene, what is seen, the text on
             screen and the sound; its speech written down too when it has no captions. 25 credits a started minute, videos up to 60 minutes.
         """
-        return self._call("GET", "/v1/video", {"target": target, "network": network, "frames": frames, "describe": describe})
+        given = {
+            "target": target, "network": network, "every_s": every_s, "from_s": from_s, "to_s": to_s, "frames": frames,
+            "describe": describe,
+        }
+        return self._call("GET", "/v1/video", given)
 
     def get_media(self, target: str, *, network: Network | None = None) -> GetMediaAnswer:
-        """Copies of a post's images and videos, by links that work until `expires_at`, 12 to 24 hours. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first.
+        """Copies of a post's images and videos, by links that work for an hour, until `expires_at`; then ask again. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour. So does each started 15 MB of Truth Social images after the first.
 
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
