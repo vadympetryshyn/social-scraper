@@ -8,6 +8,19 @@ export interface AccountId {
   id: string;
   /** When the follow was made, on Bluesky. */
   followed_at: string | null;
+  /** The follow's own record, on Bluesky: what its owner deletes to unfollow. */
+  follow_id: string | null;
+}
+
+export interface AccountState {
+  type: "account_state";
+  network: Network;
+  /** The account as it was asked for: its number on X, its did or handle on Bluesky. */
+  id: string;
+  /** `unavailable`: the network shows no such account and does not say why. */
+  state: "live" | "protected" | "suspended" | "deactivated" | "not_found" | "unavailable";
+  /** Of a live or protected account. */
+  profile: Profile | null;
 }
 
 export interface Applied {
@@ -62,7 +75,7 @@ export interface BatchItemsAnswer {
 
 export interface BatchOptions {
   /** For `list_posts`. */
-  kind?: "replies" | "reposts" | "reels" | "shorts" | "streams" | "ads" | null;
+  kind?: "replies" | "reposts" | "reels" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
   /** For `list_posts` and `list_comments`. */
   sort?: "new" | "top" | "hot" | null;
   /** For `list_posts`: only what was posted from this day or moment (UTC) on. */
@@ -109,12 +122,12 @@ export interface Capabilities {
 }
 
 export interface Choice {
-  /** For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`, `reels`, `shorts`, `streams` or `ads`. For followers: the lists of ids alone, and the whole lists. */
+  /** For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`, `reels`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole lists. */
   kind: string | null;
   sort: string[];
   /** What one call of this choice costs; of a whole list, the least. */
   credits: number;
-  /** Of a whole list: what a thousand people of it cost. Only those received are paid for. */
+  /** Of a whole list: what a thousand people, or posts, of it cost. Only those received are paid for. */
   credits_per_1000: number | null;
   /** For a search: the filters this kind takes here. */
   filters: Record<string, FilterOffer>;
@@ -238,6 +251,12 @@ export interface GetProfileAnswer {
   meta: Meta;
 }
 
+export interface GetProfilesAnswer {
+  data: AccountState[];
+  page: Page | null;
+  meta: Meta;
+}
+
 export interface GetRelationAnswer {
   data: Relation;
   page: Page | null;
@@ -281,7 +300,7 @@ export interface Job {
 }
 
 export interface JobAnswer {
-  data: Profile | Post[] | Post | Comment[] | Profile[] | AccountId[] | Relation | Trend[] | Job[] | Video | PostFiles;
+  data: Profile | AccountState[] | Post[] | Post | Comment[] | Profile[] | AccountId[] | Relation | Trend[] | Job[] | Video | PostFiles;
   page: Page | null;
   meta: Meta;
 }
@@ -344,6 +363,8 @@ export interface Media {
   type: "image" | "video" | "gif" | "audio";
   /** The file at the network. Such links expire; get_media keeps a copy. */
   url: string | null;
+  /** The same video in 1080p or less, when `url` is larger than that. */
+  small_url: string | null;
   preview_url: string | null;
   width: number | null;
   height: number | null;
@@ -387,7 +408,7 @@ export interface Metrics {
 export interface Missing {
   /** What is unknown or not as asked, such as `bio`, `metrics.views`, `more_posts` or `sort`. */
   field: string;
-  /** Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`, `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `no_public_address`, `not_fetched`, `not_on_network`. */
+  /** Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`, `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`. */
   code: string;
   /** The same in words. */
   reason: string;
@@ -616,8 +637,8 @@ export interface Calls {
   searchMany(question: {
     /** Words, an "exact phrase", -word or a #hashtag. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit. */
     query: string;
-    /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). */
-    kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads";
+    /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. */
+    kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
     /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so. */
     sort?: "top" | "new" | "popular";
     /** Only what was made from this day or moment (UTC) on, such as 2026-03-01. */
@@ -656,20 +677,28 @@ export interface Calls {
     /** `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing. */
     completeness?: "fast" | "full";
   }): Promise<GetProfileAnswer>;
+  /** Up to 100 accounts of one network in one call: whether each is live, protected, suspended or gone, and its profile. One the network said nothing about is left out of the answer. Only on X, Bluesky. */
+  getProfiles(question: {
+    /** Up to 100 accounts of one network, separated by commas. On X each by its number, `44196397` or x.com/i/user/44196397; on Bluesky by did or handle. */
+    targets: string[];
+    network: Network;
+    /** `activity`, on Bluesky: also when each last posted, answered or reposted, as the profile's `extra.last_active_at`; null there: it never has. */
+    kind?: "activity" | null;
+  }): Promise<GetProfilesAnswer>;
   /** A profile's or community's posts with text, media and metrics. What a person answered others is not among them: ask for it with `kind=replies`, where the network shows it. */
   listPosts(question: {
     /** A URL, or a @handle together with `network`. */
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `shorts`, `streams`: only a YouTube channel's Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library. */
-    kind?: "replies" | "reposts" | "reels" | "shorts" | "streams" | "ads" | null;
+    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `shorts`, `streams`: only a YouTube channel's Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: every post an Instagram account shows signed-out readers, in one answer, paid by the post received. */
+    kind?: "replies" | "reposts" | "reels" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
     /** `top` is for YouTube and Reddit communities, `hot` for Reddit communities. */
     sort?: "new" | "top" | "hot";
     /** Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new. */
     since?: string | null | Date;
-    /** Most items to return. A page may hold fewer. */
-    limit?: number;
+    /** Most items to return: 20 when left out and 100 at most. A page may hold fewer. With kind=all_posts: the most posts to pay for, 25 to 1000, 1000 when left out. */
+    limit?: number | null;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
   }): Promise<ListPostsAnswer>;
@@ -697,13 +726,13 @@ export interface Calls {
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
   }): Promise<ListCommentsAnswer>;
-  /** Who follows a profile, or whom it follows. Only on X, Instagram, TikTok, Bluesky, Mastodon. */
+  /** Who follows a profile, or whom it follows. Only on X, Threads, Instagram, TikTok, Bluesky, Mastodon. */
   listConnections(question: {
     /** A URL, or a @handle together with `network`. */
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the time of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram, paid by the person received. */
+    /** `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads, paid by the person received. Threads gives its lists only so, and slowly: the answer may take an hour. */
     kind?: "followers" | "following" | "follower_ids" | "following_ids" | "all_followers" | "all_following";
     /** Only the people of the list whose handle or name matches. Only on Instagram, which searches the followers of an account of up to about 10,000 and refuses a larger one free of charge; the people an account follows are always searched. A search may give only its first 5 matches. */
     query?: string | null;
@@ -725,8 +754,8 @@ export interface Calls {
   search(question: {
     /** Words, an "exact phrase", -word or a #hashtag. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit. */
     query: string;
-    /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). */
-    kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads";
+    /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. */
+    kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
     /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so. */
     sort?: "top" | "new" | "popular";
     /** Only what was made from this day or moment (UTC) on, such as 2026-03-01. */

@@ -41,6 +41,11 @@ test('a busy answer is asked again under one key', async () => {
   assert.equal(new Set(seen.map((s) => s.headers['idempotency-key'])).size, 1);
   assert.deepEqual(slept.filter((s) => s !== 3), [1, 7, 4]); // Node's own timers take 3
 });
+test('a pause past the wait is not slept', async () => {
+  script = Array(9).fill([503, failed('source_unavailable', true, { retry_after: 1_900_000 })]);
+  await assert.rejects(client.getPost({ target: 'u' }), (e) => e.code === 'source_unavailable' && e.details.retry_after === 1_900_000);
+  assert.equal(seen.length, 1);
+});
 test('a final error is thrown at once by code; a busy one after five tries', async () => {
   script = [[404, failed('not_found')]];
   await assert.rejects(client.getPost({ target: 'u' }), (e) => e instanceof SocialScraperError && e.code === 'not_found' && e.status === 404 && e.requestId === 'r1');

@@ -15,7 +15,7 @@ type ItemOf<A> = A extends { data: infer D } ? (D extends (infer I)[] ? I : neve
 
 export interface Client extends Calls {}
 export class Client {
-  /** `apiKey` or SOCIALSCRAPER_API_KEY, `apiUrl` or SOCIALSCRAPER_API_URL. Seconds: `timeout` one request may take, `wait` a long call is waited for. */
+  /** `apiKey` or SOCIALSCRAPER_API_KEY, `apiUrl` or SOCIALSCRAPER_API_URL. Seconds: `timeout` one request may take, `wait` a long call is waited for, and the longest pause taken before a busy one is tried again. */
   constructor(options?: { apiKey?: string; apiUrl?: string; timeout?: number; wait?: number });
   timeout: number;
   wait: number;

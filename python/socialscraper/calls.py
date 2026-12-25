@@ -20,7 +20,7 @@ class Client(Caller):
         self,
         query: str,
         *,
-        kind: Literal["posts", "profiles", "communities", "hashtags", "comments", "jobs", "ads"] | None = None,
+        kind: Literal["posts", "profiles", "communities", "hashtags", "comments", "jobs", "ads", "archived_posts"] | None = None,
         sort: Literal["top", "new", "popular"] | None = None,
         since: str | None | date = None,
         until: str | None | date = None,
@@ -41,7 +41,8 @@ class Client(Caller):
         query: Words, an "exact phrase", -word or a #hashtag. On X, Reddit, Bluesky and YouTube the network's own operators pass through,
             such as `from:name` on X or `subreddit:name` on Reddit.
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
-            (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord).
+            (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
+            subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new.
         sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so.
         since: Only what was made from this day or moment (UTC) on, such as 2026-03-01.
         until: Only what was made before this day or moment (UTC).
@@ -81,12 +82,22 @@ class Client(Caller):
         """
         return self._call("GET", "/v1/profile", {"target": target, "network": network, "completeness": completeness})
 
+    def get_profiles(self, targets: list[str], network: Network, *, kind: Literal["activity"] | None = None) -> GetProfilesAnswer:
+        """Up to 100 accounts of one network in one call: whether each is live, protected, suspended or gone, and its profile. One the network said nothing about is left out of the answer. Only on X, Bluesky.
+
+        targets: Up to 100 accounts of one network, separated by commas. On X each by its number, `44196397` or x.com/i/user/44196397; on
+            Bluesky by did or handle.
+        kind: `activity`, on Bluesky: also when each last posted, answered or reposted, as the profile's `extra.last_active_at`; null there:
+            it never has.
+        """
+        return self._call("GET", "/v1/profiles", {"targets": targets, "network": network, "kind": kind})
+
     def list_posts(
         self,
         target: str,
         *,
         network: Network | None = None,
-        kind: Literal["replies", "reposts", "reels", "shorts", "streams", "ads"] | None = None,
+        kind: Literal["replies", "reposts", "reels", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts"] | None = None,
         sort: Literal["new", "top", "hot"] | None = None,
         since: str | None | date = None,
         limit: int | None = None,
@@ -99,9 +110,13 @@ class Client(Caller):
         kind: Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of
             others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `shorts`, `streams`: only a
             YouTube channel's Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library.
+            `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was
+            written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: every post an
+            Instagram account shows signed-out readers, in one answer, paid by the post received.
         sort: `top` is for YouTube and Reddit communities, `hot` for Reddit communities.
         since: Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new.
-        limit: Most items to return. A page may hold fewer.
+        limit: Most items to return: 20 when left out and 100 at most. A page may hold fewer. With kind=all_posts: the most posts to pay
+            for, 25 to 1000, 1000 when left out.
         cursor: From the previous answer: goes on after it.
         """
         given = {
@@ -159,13 +174,13 @@ class Client(Caller):
         limit: int | None = None,
         cursor: str | None = None,
     ) -> ListConnectionsAnswer:
-        """Who follows a profile, or whom it follows. Only on X, Instagram, TikTok, Bluesky, Mastodon.
+        """Who follows a profile, or whom it follows. Only on X, Threads, Instagram, TikTok, Bluesky, Mastodon.
 
         target: A URL, or a @handle together with `network`.
         network: Needed only when `target` is not a URL.
         kind: `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the
-            time of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram, paid by the person
-            received.
+            time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads,
+            paid by the person received. Threads gives its lists only so, and slowly: the answer may take an hour.
         query: Only the people of the list whose handle or name matches. Only on Instagram, which searches the followers of an account of up
             to about 10,000 and refuses a larger one free of charge; the people an account follows are always searched. A search may give
             only its first 5 matches.
@@ -192,7 +207,7 @@ class Client(Caller):
         query: str,
         network: Network,
         *,
-        kind: Literal["posts", "profiles", "communities", "hashtags", "comments", "jobs", "ads"] | None = None,
+        kind: Literal["posts", "profiles", "communities", "hashtags", "comments", "jobs", "ads", "archived_posts"] | None = None,
         sort: Literal["top", "new", "popular"] | None = None,
         since: str | None | date = None,
         until: str | None | date = None,
@@ -212,7 +227,8 @@ class Client(Caller):
         query: Words, an "exact phrase", -word or a #hashtag. On X, Reddit, Bluesky and YouTube the network's own operators pass through,
             such as `from:name` on X or `subreddit:name` on Reddit.
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
-            (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord).
+            (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
+            subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new.
         sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so.
         since: Only what was made from this day or moment (UTC) on, such as 2026-03-01.
         until: Only what was made before this day or moment (UTC).

@@ -4,13 +4,13 @@ from __future__ import annotations
 from typing import Any, Literal, TypedDict
 
 __all__ = [
-    "Network", "AccountId", "Applied", "Author", "BatchAnswer", "BatchItemOut", "BatchItemsAnswer", "BatchOptions", "BatchOut",
-    "BatchesAnswer", "Capabilities", "Choice", "Comment", "Counts", "DayOfUse", "Description", "Error", "EventOut", "Events",
-    "EventsMeta", "File", "FilterOffer", "Frame", "GetMediaAnswer", "GetPostAnswer", "GetProfileAnswer", "GetRelationAnswer",
-    "GetTranscriptAnswer", "GetTrendingAnswer", "GetVideoAnswer", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer",
-    "ListConnectionsAnswer", "ListPostsAnswer", "ManyAnswer", "Media", "Meta", "Metrics", "Missing", "MonitorAnswer", "MonitorOut",
-    "MonitorsAnswer", "Offer", "Page", "Post", "PostFiles", "Profile", "Relation", "Relevance", "Scene", "SearchAnswer", "Segment",
-    "Spent", "TestAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
+    "Network", "AccountId", "AccountState", "Applied", "Author", "BatchAnswer", "BatchItemOut", "BatchItemsAnswer", "BatchOptions",
+    "BatchOut", "BatchesAnswer", "Capabilities", "Choice", "Comment", "Counts", "DayOfUse", "Description", "Error", "EventOut",
+    "Events", "EventsMeta", "File", "FilterOffer", "Frame", "GetMediaAnswer", "GetPostAnswer", "GetProfileAnswer", "GetProfilesAnswer",
+    "GetRelationAnswer", "GetTranscriptAnswer", "GetTrendingAnswer", "GetVideoAnswer", "Job", "JobAnswer", "Leg", "Link",
+    "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer", "ManyAnswer", "Media", "Meta", "Metrics", "Missing",
+    "MonitorAnswer", "MonitorOut", "MonitorsAnswer", "Offer", "Page", "Post", "PostFiles", "Profile", "Relation", "Relevance", "Scene",
+    "SearchAnswer", "Segment", "Spent", "TestAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
 ]
 
 Network = Literal[
@@ -26,6 +26,19 @@ class AccountId(TypedDict):
     id: str
     #: When the follow was made, on Bluesky.
     followed_at: str | None
+    #: The follow's own record, on Bluesky: what its owner deletes to unfollow.
+    follow_id: str | None
+
+
+class AccountState(TypedDict):
+    type: Literal["account_state"]
+    network: Network
+    #: The account as it was asked for: its number on X, its did or handle on Bluesky.
+    id: str
+    #: `unavailable`: the network shows no such account and does not say why.
+    state: Literal["live", "protected", "suspended", "deactivated", "not_found", "unavailable"]
+    #: Of a live or protected account.
+    profile: Profile | None
 
 
 class Applied(TypedDict):
@@ -81,7 +94,7 @@ class BatchItemsAnswer(TypedDict):
 
 class BatchOptions(TypedDict, total=False):
     #: For `list_posts`.
-    kind: Literal["replies", "reposts", "reels", "shorts", "streams", "ads"] | None
+    kind: Literal["replies", "reposts", "reels", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts"] | None
     #: For `list_posts` and `list_comments`.
     sort: Literal["new", "top", "hot"] | None
     #: For `list_posts`: only what was posted from this day or moment (UTC) on.
@@ -129,12 +142,13 @@ class Capabilities(TypedDict):
 
 class Choice(TypedDict):
     #: For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`,
-    #: `reels`, `shorts`, `streams` or `ads`. For followers: the lists of ids alone, and the whole lists.
+    #: `reels`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole
+    #: lists.
     kind: str | None
     sort: list[str]
     #: What one call of this choice costs; of a whole list, the least.
     credits: int
-    #: Of a whole list: what a thousand people of it cost. Only those received are paid for.
+    #: Of a whole list: what a thousand people, or posts, of it cost. Only those received are paid for.
     credits_per_1000: int | None
     #: For a search: the filters this kind takes here.
     filters: dict[str, FilterOffer]
@@ -258,6 +272,12 @@ class GetProfileAnswer(TypedDict):
     meta: Meta
 
 
+class GetProfilesAnswer(TypedDict):
+    data: list[AccountState]
+    page: Page | None
+    meta: Meta
+
+
 class GetRelationAnswer(TypedDict):
     data: Relation
     page: Page | None
@@ -301,7 +321,7 @@ class Job(TypedDict):
 
 
 class JobAnswer(TypedDict):
-    data: Profile | list[Post] | Post | list[Comment] | list[Profile] | list[AccountId] | Relation | list[Trend] | list[Job] | Video | PostFiles
+    data: Profile | list[AccountState] | list[Post] | Post | list[Comment] | list[Profile] | list[AccountId] | Relation | list[Trend] | list[Job] | Video | PostFiles
     page: Page | None
     meta: Meta
 
@@ -364,6 +384,8 @@ class Media(TypedDict):
     type: Literal["image", "video", "gif", "audio"]
     #: The file at the network. Such links expire; get_media keeps a copy.
     url: str | None
+    #: The same video in 1080p or less, when `url` is larger than that.
+    small_url: str | None
     preview_url: str | None
     width: int | None
     height: int | None
@@ -409,7 +431,7 @@ class Missing(TypedDict):
     field: str
     #: Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`,
     #: `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `no_public_address`,
-    #: `not_fetched`, `not_on_network`.
+    #: `not_fetched`, `not_on_network`, `archive_behind`.
     code: str
     #: The same in words.
     reason: str

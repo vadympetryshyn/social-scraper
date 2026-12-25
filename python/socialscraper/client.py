@@ -14,7 +14,7 @@ from http.client import HTTPException
 from typing import Any
 from urllib import error, parse, request
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 #: Another one: `api_url=` or SOCIALSCRAPER_API_URL.
 API_URL = "https://api.socialscraper.ai"
 TRIES = 5
@@ -59,7 +59,8 @@ class Caller:
     """What every call goes through. `Client` adds a method for each operation."""
 
     def __init__(self, api_key: str | None = None, *, api_url: str | None = None, timeout: float = 60, wait: float = 900) -> None:
-        """`timeout`: seconds one request may take. `wait`: seconds a long call is waited for before `StillRunning`."""
+        """`timeout`: seconds one request may take. `wait`: seconds a long call is waited for before `StillRunning`, and the
+        longest pause taken before a busy one is tried again."""
         self._key = api_key or os.environ.get("SOCIALSCRAPER_API_KEY", "")
         self._url = (api_url or os.environ.get("SOCIALSCRAPER_API_URL") or API_URL).rstrip("/").removesuffix("/v1")
         if not self._key:
@@ -113,10 +114,12 @@ class Caller:
             tries += 1
             # What changes something is sent again only when the API says it did not begin.
             again = failed.get("retryable") and (safe or failed["code"] == "rate_limited")
-            if not again or tries >= TRIES or time.monotonic() > until:
+            pause = (failed.get("details") or {}).get("retry_after") or 2 ** (tries - 1)
+            # A spent allowance may come back in weeks: a pause past `wait` is the caller's to decide.
+            if not again or tries >= TRIES or time.monotonic() + pause > until:
                 raise SocialScraperError(failed["code"], failed["message"], status, bool(failed.get("retryable")), failed.get("request_id"),
                                          failed.get("details"))
-            time.sleep((failed.get("details") or {}).get("retry_after") or 2 ** (tries - 1))
+            time.sleep(pause)
 
     def pages(self, operation: str, *args: Any, **question: Any) -> Iterator[dict[str, Any]]:
         """A list's answers, page by page: `for answer in client.pages("list_posts", target)`. Each page is a call and costs as one."""

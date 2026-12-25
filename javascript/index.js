@@ -1,7 +1,7 @@
 // One small client over the REST API: a call, a list page by page, a long call waited for, errors by code. No dependencies.
 import { calls } from './calls.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 /** Another one: `apiUrl` or SOCIALSCRAPER_API_URL. */
 const API_URL = 'https://api.socialscraper.ai';
 const TRIES = 5;
@@ -68,8 +68,10 @@ export class Client {
       tries += 1;
       // What changes something is sent again only when the API says it did not begin.
       const again = error.retryable && (safe || error.code === 'rate_limited');
-      if (!again || tries >= TRIES || Date.now() > until) throw new SocialScraperError(error.code, error.message, { ...error, status });
-      await pause(error.details?.retry_after || 2 ** (tries - 1));
+      const seconds = error.details?.retry_after || 2 ** (tries - 1);
+      // A spent allowance may come back in weeks: a pause past `wait` is the caller's to decide.
+      if (!again || tries >= TRIES || Date.now() + seconds * 1000 > until) throw new SocialScraperError(error.code, error.message, { ...error, status });
+      await pause(seconds);
     }
   }
   /** A list's answers, page by page. Each page is a call and costs as one. */

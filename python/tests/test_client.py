@@ -73,6 +73,13 @@ class Calls(unittest.TestCase):
         self.assertEqual(len({s["headers"]["idempotency-key"] for s in seen}), 1)
         self.assertEqual([c.args[0] for c in self.slept.call_args_list], [1, 7, 4])
 
+    def test_a_pause_past_the_wait_is_not_slept(self):
+        seen = self.script(*[(503, failed("source_unavailable", True, retry_after=1_900_000))] * 9)
+        with self.assertRaises(SocialScraperError) as e:
+            self.client.get_post("u")
+        self.assertEqual((e.exception.code, e.exception.details["retry_after"], len(seen)), ("source_unavailable", 1_900_000, 1))
+        self.slept.assert_not_called()
+
     def test_a_final_error_is_raised_at_once_by_code(self):
         seen = self.script((404, failed("not_found")))
         with self.assertRaises(SocialScraperError) as e:

@@ -8,6 +8,10 @@ export const calls = {
     "method": "GET",
     "path": "/v1/profile"
   },
+  "getProfiles": {
+    "method": "GET",
+    "path": "/v1/profiles"
+  },
   "listPosts": {
     "method": "GET",
     "path": "/v1/posts"
