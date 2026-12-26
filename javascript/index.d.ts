@@ -4,6 +4,8 @@ export * from './types.js';
 /** A call that failed; failed calls are free. Decide by `code`: it never changes, while the message may. */
 export class SocialScraperError extends Error {
   code: string; status: number; retryable: boolean; requestId: string | null; details: Record<string, unknown>;
+  /** Seconds to wait before the same call is asked again, where the server said (`details.retry_after` or `Retry-After`). */
+  retryAfter: number | null;
 }
 /** The work took longer than `wait`. It goes on: `client.getJob({ job_id })` gives its answer, free, for a day. */
 export class StillRunning extends SocialScraperError { jobId: string }
@@ -15,7 +17,7 @@ type ItemOf<A> = A extends { data: infer D } ? (D extends (infer I)[] ? I : neve
 
 export interface Client extends Calls {}
 export class Client {
-  /** `apiKey` or SOCIALSCRAPER_API_KEY, `apiUrl` or SOCIALSCRAPER_API_URL. Seconds: `timeout` one request may take, `wait` a long call is waited for, and the longest pause taken before a busy one is tried again. */
+  /** `apiKey` or SOCIALSCRAPER_API_KEY, `apiUrl` or SOCIALSCRAPER_API_URL. Seconds: `timeout` one request may take, `wait` a long call is waited for. A busy call is tried again after the pause the server asks for, up to 30 s and within `wait`; a longer one throws at once, with `retryAfter`. */
   constructor(options?: { apiKey?: string; apiUrl?: string; timeout?: number; wait?: number });
   timeout: number;
   wait: number;

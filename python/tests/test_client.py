@@ -77,8 +77,17 @@ class Calls(unittest.TestCase):
         seen = self.script(*[(503, failed("source_unavailable", True, retry_after=1_900_000))] * 9)
         with self.assertRaises(SocialScraperError) as e:
             self.client.get_post("u")
-        self.assertEqual((e.exception.code, e.exception.details["retry_after"], len(seen)), ("source_unavailable", 1_900_000, 1))
+        self.assertEqual((e.exception.code, e.exception.retry_after, len(seen)), ("source_unavailable", 1_900_000, 1))
         self.slept.assert_not_called()
+
+    def test_the_pause_the_server_asks_for_is_taken_and_a_long_one_is_left_to_the_caller(self):
+        seen = self.script((503, failed("source_unavailable", True), {"Retry-After": "3"}), (200, {"data": 1}))
+        self.assertEqual(self.client.get_post("u")["data"], 1)
+        self.assertEqual(([c.args[0] for c in self.slept.call_args_list], len(seen)), ([3], 2))
+        seen = self.script(*[(503, failed("source_unavailable", True), {"Retry-After": "60"})] * 9)
+        with self.assertRaises(SocialScraperError) as e:
+            self.client.get_post("u")
+        self.assertEqual((e.exception.retry_after, len(seen), len(self.slept.call_args_list)), (60, 3, 1))  # one more ask, none slept
 
     def test_a_final_error_is_raised_at_once_by_code(self):
         seen = self.script((404, failed("not_found")))
@@ -93,9 +102,12 @@ class Calls(unittest.TestCase):
         self.assertEqual(len(seen), 5)
 
     def test_a_long_call_is_waited_for(self):
-        seen = self.script((202, RUNNING), (202, RUNNING), (200, {"data": "words"}))
+        seen = self.script((202, RUNNING, {"Retry-After": "7"}), (202, RUNNING), (409, failed("in_progress", True), {"Retry-After": "60"}),
+                           (200, {"data": "words"}))
         self.assertEqual(self.client.get_transcript("u")["data"], "words")
-        self.assertEqual([s["path"] for s in seen], ["/v1/transcript", "/v1/jobs/j1", "/v1/jobs/j1"])
+        self.assertEqual([s["path"] for s in seen], ["/v1/transcript", "/v1/jobs/j1", "/v1/jobs/j1", "/v1/jobs/j1"])
+        # When its 202 says, else every 5 s; the same request still going on is asked again as soon.
+        self.assertEqual([round(c.args[0]) for c in self.slept.call_args_list], [7, 5, 5])
 
     def test_a_call_too_long_names_its_job(self):
         self.client.wait = -1
@@ -115,12 +127,12 @@ class Calls(unittest.TestCase):
     def test_a_change_is_sent_once_and_clears_only_what_is_none(self):
         seen = self.script((503, failed("unavailable", True)))
         with self.assertRaises(SocialScraperError):
-            self.client.create_monitor(target="u", every_minutes=60)
-        self.assertEqual((len(seen), seen[0]["body"]), (1, {"target": "u", "every_minutes": 60}))
+            self.client.create_alert(targets=["u"], every_minutes=60)
+        self.assertEqual((len(seen), seen[0]["body"]), (1, {"targets": ["u"], "every_minutes": 60}))
         self.script((200, {"data": {}}), (204, None))
-        self.client.update_monitor("m/1", webhook_url=None)
-        self.assertEqual((seen[1]["method"], seen[1]["path"], seen[1]["body"]), ("PATCH", "/v1/monitors/m%2F1", {"webhook_url": None}))
-        self.assertIsNone(self.client.delete_monitor("m"))
+        self.client.update_alert("m/1", webhook_url=None)
+        self.assertEqual((seen[1]["method"], seen[1]["path"], seen[1]["body"]), ("PATCH", "/v1/alerts/m%2F1", {"webhook_url": None}))
+        self.assertIsNone(self.client.delete_alert("m"))
 
     def test_a_change_with_a_key_is_sent_again_under_the_same_one(self):
         seen = self.script((503, failed("unavailable", True)), (201, {"data": {"id": "b"}}))

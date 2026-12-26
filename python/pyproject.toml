@@ -1,6 +1,6 @@
 [project]
 name = "socialscraper-ai"
-version = "0.1.4"
+version = "0.1.5"
 description = "Read public social media: profiles, posts, comments, search and video from 17 networks in one shape."
 readme = "README.md"
 requires-python = ">=3.9"

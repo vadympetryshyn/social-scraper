@@ -26,25 +26,28 @@ curl -sG "$SOCIALSCRAPER_API_URL/v1/posts" -H "Authorization: Bearer $SOCIALSCRA
 | To learn | Path | Also takes |
 |---|---|---|
 | Who it is | `/v1/profile` | `completeness=full` when a field you need is missing |
-| What they posted | `/v1/posts` | `since=2026-12-01`, `limit`, `kind=replies` (what a person answered others: X, Threads, Bluesky, Reddit), `kind=reposts` (TikTok), `kind=reels` (Instagram), `kind=shorts` or `streams` (YouTube), `kind=ads` (a Facebook page's ads) |
+| Whether many accounts are live, suspended or gone (X, Bluesky) | `/v1/profiles?targets=...` | up to 100 of one network by commas, in one call; on X by number |
+| What they posted | `/v1/posts` | `total=100` for so many in one call, page after page, each paid as one; `since=2026-12-01`, `until=2026-12-15`; `max_credits` (50 when left out) stops it in time and gives a cursor; `kind=all_posts` for the whole list in one answer, paid by the post: an Instagram account's, 25 to 1,000 by `total`, 100 credits per 1,000, or a LinkedIn account's past its first ten, 25 to 200, 4 credits each; `kind=replies` (what a person answered others: X, Threads, Bluesky, Reddit), `kind=reposts` (TikTok), `kind=reels` (Instagram), `kind=shorts` or `streams` (YouTube), `kind=ads` (a Facebook page's ads), `kind=archived_posts` or `archived_replies` (Reddit: what an outside archive kept, removed or deleted ones too) |
 | One post | `/v1/post` | |
-| What people replied | `/v1/comments` | `sort=top` or `new`, `parent=<comment id>` for the answers to one |
-| Who follows them, whom they follow | `/v1/connections` | `kind=followers` or `following`; `follower_ids` for 5,000 ids a page (X); `query=ann` to find a name in the list (Instagram); `kind=all_followers` or `all_following` for the whole list in one answer (Instagram), paid by the person: 1,400 or 210 credits per 1,000, `limit` (25 to 10,000, 1,000 when left out) is the most people you pay for |
+| What people replied | `/v1/comments` | `total=100`, `sort=top` or `new`, `parent=<comment id>` for the answers to one |
+| Who follows them, whom they follow | `/v1/connections` | `kind=followers` or `following`; `follower_ids` for 5,000 ids a page (X); `query=ann` to find a name in the list (Instagram); `kind=all_followers` or `all_following` for the whole list in one answer (Instagram, Threads), paid by the person: on Instagram 1,400 or 210 credits per 1,000, on Threads 1,900, where the answer may take an hour; `limit` (25 to 10,000, 1,000 when left out) is the most people you pay for |
 | Does A follow B, and B follow A | `/v1/relation` | `other=@b` (X, Bluesky) |
-| Who talks about something | `/v1/search?query=...&network=...` | `kind`, `sort`, `since`, `until`, `language`, `min_likes`, `author`, `community` |
+| Who talks about something | `/v1/search?query=...&network=...` | `kind`, `sort`, `since`, `until`, `language`, `min_views`, `min_likes`, `min_comments`, `author`, `community` |
+| Accounts on a subject, of a size | `/v1/search?kind=profiles&query=...&network=...` | `min_followers=1000&max_followers=50000`, where the network's search shows how many follow; `kind=communities` for groups and servers |
 | What one account said about something | `/v1/search?query=...&network=...&author=<handle or URL>` | `since`, `cursor` for older posts; `meta.filters.reached` says how far back it read. Use this, not `/v1/posts` read by hand |
 | The same on several networks | `/v1/search/many?query=...&networks=x,reddit` | `max_credits` |
 | The same of many accounts or posts (up to 100) | `POST /v1/batches`, below | `max_credits` |
-| What is said in a video | `/v1/transcript` | |
-| What is seen in it | `/v1/video` | up to 12 stills in the price; `every_s=1` with `from_s`, `to_s` looks closer, 1 credit for each still past 12, 60 a call; `describe=true` has it watched whole, for more credits |
+| What is said in a video | `/v1/transcript` | `max_credits`: a dearer answer is refused, free, and the error says its price |
+| What is seen in it | `/v1/video` | up to 12 stills in the price; `every_s=1` with `from_s`, `to_s` looks closer, 1 credit for each still past 12, 60 a call; `listen=true` writes the speech down when it has no captions; `describe=true` has it watched whole, for more credits; `max_credits` |
 | The files of a post | `/v1/media` | the links work for an hour; with `ffmpeg` here you can cut the video yourself; a video’s link redirects: `curl -L` |
 | What is popular now | `/v1/trending?network=...` | `region=US` (X, YouTube, TikTok, Pinterest) |
+| To be told of what comes later: new posts, comments, followers, a number that changes | `POST /v1/alerts` | it checks on its own and tells by email, Telegram, Slack, Discord or a webhook; https://socialscraper.ai/docs/alerts |
 
 What each network offers, in which `kind` and `sort`, and for how many credits: `GET /v1/capabilities` (free, no key). Read it before an unusual call or a dear one.
 
 ## Many targets
 
-`POST /v1/batches` with JSON `{"operation": "get_profile", "targets": ["https://...", "https://..."], "max_credits": 20}`; also `get_post`, `list_posts`, `list_comments`, with their own `options` such as `{"limit": 5}`. The answer has `data.id` and `data.quote`, the most it can cost. Ask `GET /v1/batches/<id>` every 5 seconds until `state` is `ended`, then read `GET /v1/batches/<id>/items` page by page: each target has its own `status`, `data` or `error`. All of that is free. Fewer than about five targets: ask one by one.
+`POST /v1/batches` with JSON `{"operation": "get_profile", "targets": ["https://...", "https://..."], "max_credits": 20}`; also `get_post`, `list_posts`, `list_comments`, `get_transcript` (captions only), with their own `options` such as `{"limit": 5}`. The answer has `data.id` and `data.quote`, the most it can cost. Ask `GET /v1/batches/<id>` every 5 seconds until `state` is `ended`, then read `GET /v1/batches/<id>/items` page by page: each target has its own `status`, `data` or `error`. All of that is free. Fewer than about five targets: ask one by one.
 
 ## The answer
 

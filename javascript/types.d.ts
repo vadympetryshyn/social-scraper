@@ -23,6 +23,52 @@ export interface AccountState {
   profile: Profile | null;
 }
 
+export interface AlertAnswer {
+  data: AlertOut;
+}
+
+export interface AlertOut {
+  id: string;
+  name: string;
+  watch: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends";
+  region: string | null;
+  places: PlaceOut[];
+  condition: string | null;
+  breakout: number | null;
+  reach: Reach | null;
+  look: boolean;
+  write: string | null;
+  transcript: boolean;
+  every_minutes: number;
+  hour: number;
+  timezone: string;
+  email: boolean;
+  telegram: boolean;
+  slack_url: string | null;
+  discord_url: string | null;
+  webhook_url: string | null;
+  /** Signs each POST by the Standard Webhooks scheme. */
+  webhook_secret: string | null;
+  state: "active" | "paused";
+  /** `done`: every number it waited for has come. Give it a new `reach` to start it again. */
+  paused_why: "owner" | "credits" | "gone" | "admin" | "done" | null;
+  /** With `admin`: why we paused it. */
+  paused_note: string | null;
+  checked_at: string | null;
+  next_check_at: string | null;
+  /** What one check of all its places costs, whether it finds something new or not. A failed one is free. */
+  check_credits: number;
+  /** A search's filters: only posts that meet them are told and charged. */
+  filters: Record<string, string | number | boolean>;
+  /** Handles whose posts never come. */
+  mute: string[];
+  created_at: string;
+}
+
+export interface AlertsAnswer {
+  data: AlertOut[];
+}
+
 export interface Applied {
   /** Applied by the network: complete. */
   native: string[];
@@ -60,7 +106,7 @@ export interface BatchItemOut {
   /** Why it was skipped. */
   why: string | null;
   /** What the operation gives for one target. */
-  data: Profile | Post[] | Post | Comment[] | null;
+  data: Profile | Post[] | Post | Comment[] | Video | null;
   /** A list goes on: ask the operation itself with this `cursor`, and the same options. */
   page: Page | null;
   meta: Meta | null;
@@ -88,7 +134,7 @@ export interface BatchOptions {
 
 export interface BatchOut {
   id: string;
-  operation: "get_profile" | "get_post" | "list_posts" | "list_comments";
+  operation: "get_profile" | "get_post" | "list_posts" | "list_comments" | "get_transcript";
   /** `paused`: the credits ran out. It goes on by itself once there are more, and ends after a day without them. */
   state: "running" | "paused" | "ended";
   /** Why it is paused, or ended before every target was read. */
@@ -114,11 +160,18 @@ export interface BatchOut {
 
 export interface BatchesAnswer {
   data: BatchOut[];
+  page: Page;
 }
 
 export interface Capabilities {
   /** Network -> operation -> what it takes there and costs. */
   data: Record<string, Record<string, Offer>>;
+}
+
+export interface Changed {
+  what: "name" | "bio" | "links" | "verified" | "live";
+  was: string | boolean | string[];
+  now: string | boolean | string[];
 }
 
 export interface Choice {
@@ -133,7 +186,7 @@ export interface Choice {
   filters: Record<string, FilterOffer>;
   /** A sort given only when the call carries more: a filter to give, or `full_name`, words that are a person's first and last name. */
   needs: Record<string, string[]>;
-  /** A monitor can watch the newest of these posts here: an account's or a community's, or a search's. */
+  /** An alert can watch the newest of these posts here: an account's or a community's, or a search's. */
   watch: boolean;
 }
 
@@ -166,7 +219,7 @@ export interface Counts {
 
 export interface DayOfUse {
   day: string;
-  /** `monitor`: posts that monitors found. */
+  /** `alert_post`: posts that alerts found, `alert_ai`: posts AI read for them, `alert_check`: checks of their places. */
   operation: string;
   calls: number;
   credits: number;
@@ -189,13 +242,29 @@ export interface Error {
 }
 
 export interface EventOut {
+  /** Whether it meets what the alert asks for. Null: nothing was asked, or AI could not answer. */
+  matched: boolean | null;
+  /** Why, in one sentence. */
+  reason: string | null;
+  /** What AI wrote, as `write` asked. */
+  note: string | null;
+  /** How many times the account's usual views or likes it got. */
+  times_usual: number | null;
   id: string;
-  monitor_id: string;
-  monitor: string;
-  type: "new_post" | "gap" | "limit" | "paused";
+  alert_id: string;
+  alert: string;
+  /** What was found; `number`: it was reached; `profile`: it changed. `gap`, `limit` and `paused` are notices, free of charge. */
+  type: "post" | "comment" | "account" | "job" | "trend" | "number" | "profile" | "gap" | "limit" | "paused";
   created_at: string;
   post: Post | null;
-  relevance: Relevance | null;
+  /** The comment, account, job or trend found. */
+  item: unknown | null;
+  number: Number | null;
+  /** What of a profile changed. */
+  changes: Changed[];
+  /** The account or post a number or a change is of. */
+  url: string | null;
+  transcript: string | null;
   message: string | null;
   /** Each channel with its state: pending, sent or failed. */
   sent: Record<string, string>;
@@ -393,6 +462,10 @@ export interface Meta {
   filters: Applied | null;
   /** `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. Null: the order asked for. */
   order: "approximate" | null;
+  /** Of a call with `total` or `until`: how many pages it read, each paid as one. */
+  pages: number | null;
+  /** Of a call for posts with `total` or `until`: it has read back to this moment. */
+  reached: string | null;
   /** Rows left out of this view, such as those with no public address. */
   left_out: number | null;
 }
@@ -412,48 +485,19 @@ export interface Metrics {
 export interface Missing {
   /** What is unknown or not as asked, such as `bio`, `metrics.views`, `more_posts` or `sort`. */
   field: string;
-  /** Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`, `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`. */
+  /** Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`, `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `near_words`, `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`; and why a call with `total` stopped short: `past_max_credits`, `past_time`, `page_failed`, `insufficient_credits`, `key_cap_reached`. */
   code: string;
   /** The same in words. */
   reason: string;
 }
 
-export interface MonitorAnswer {
-  data: MonitorOut;
-}
-
-export interface MonitorOut {
-  id: string;
-  name: string;
-  network: Network;
-  /** The URL watched, or the words searched for. */
-  watching: string;
-  every_minutes: number;
-  interest: string | null;
-  min_score: number;
-  email: boolean;
-  webhook_url: string | null;
-  /** Signs each POST by the Standard Webhooks scheme. */
-  webhook_secret: string | null;
-  state: "active" | "paused";
-  paused_why: "owner" | "credits" | "gone" | "admin" | null;
-  /** With `admin`: why we paused it. */
-  paused_note: string | null;
-  /** Why the last check failed, while it does. */
-  problem: string | null;
-  checked_at: string | null;
-  next_check_at: string | null;
-  /** About how many posts are made there in a day, each 1 credit when new. 0: fewer than one. */
-  posts_a_day: number | null;
-  /** What one check costs, whether it finds something new or not. A failed one is free. */
-  check_credits: number;
-  /** A search's filters: only posts that meet them are told and charged. */
-  filters: Record<string, string | number | boolean>;
-  created_at: string;
-}
-
-export interface MonitorsAnswer {
-  data: MonitorOut[];
+export interface Number {
+  metric: string;
+  /** What it came to. */
+  goal: number;
+  /** What it is now. */
+  value: number;
+  was: number | null;
 }
 
 export interface Offer {
@@ -469,6 +513,24 @@ export interface Offer {
 export interface Page {
   cursor: string | null;
   has_more: boolean;
+}
+
+export interface PlaceOut {
+  network: Network;
+  kind: "account" | "post" | "search" | "trends";
+  /** The URL watched, or the words searched for. */
+  watching: string;
+  checked_at: string | null;
+  /** Why its last check failed, while it does. */
+  problem: string | null;
+  /** What the checks cannot see there: a network may show only a part of a post's comments. */
+  note: string | null;
+  /** About how many posts are made there in a day. 0: fewer than one. */
+  posts_a_day: number | null;
+  /** With watch=numbers: what it was when last read. */
+  number: number | null;
+  /** The number it waited for has come: this place is read no more. */
+  reached: boolean;
 }
 
 export interface Post {
@@ -507,6 +569,34 @@ export interface PostFiles {
   files: File[];
 }
 
+export interface Preview {
+  posts: Previewed[];
+  /** How many posts, comments, accounts and so on were looked at. */
+  read: number;
+  /** What this look cost. */
+  credits: number;
+  places: PlaceOut[];
+  check_credits: number;
+}
+
+export interface PreviewAnswer {
+  data: Preview;
+}
+
+export interface Previewed {
+  /** Whether it meets what the alert asks for. Null: nothing was asked, or AI could not answer. */
+  matched: boolean | null;
+  /** Why, in one sentence. */
+  reason: string | null;
+  /** What AI wrote, as `write` asked. */
+  note: string | null;
+  /** How many times the account's usual views or likes it got. */
+  times_usual: number | null;
+  post: Post | null;
+  /** What it is when it is no post: a comment, a profile, a trend or a job. */
+  item: unknown | null;
+}
+
 export interface Profile {
   /** What row this is: `post`, `profile`, `comment`, `trend` or `job`. */
   type: "profile";
@@ -538,6 +628,16 @@ export interface Profile {
   extra: Record<string, unknown>;
 }
 
+export interface Reach {
+  /** Of an account: followers, following, posts, total_views, total_likes. Of a post: views, likes, comments, shares. */
+  metric: "followers" | "following" | "posts" | "total_views" | "total_likes" | "views" | "likes" | "comments" | "shares";
+  value: number;
+  /** `down`: tell when it falls below. */
+  direction?: "up" | "down";
+  /** Tell at each further `value` too: every 1,000 followers. Else once, and the alert is done. */
+  every?: boolean;
+}
+
 export interface Relation {
   type: "relation";
   network: Network;
@@ -549,11 +649,6 @@ export interface Relation {
   follows: boolean | null;
   /** `other` follows `target`. */
   followed_by: boolean | null;
-}
-
-export interface Relevance {
-  score: number;
-  reason: string;
 }
 
 export interface Scene {
@@ -582,7 +677,8 @@ export interface Spent {
 }
 
 export interface TestAnswer {
-  data: Tried;
+  /** One for each of the alert's channels. */
+  data: Tried[];
 }
 
 export interface Transcript {
@@ -608,7 +704,8 @@ export interface Trend {
 }
 
 export interface Tried {
-  /** Your address answered with a 2xx. */
+  channel: "email" | "telegram" | "slack" | "discord" | "webhook";
+  /** It was taken there. */
   delivered: boolean;
   /** The status it answered with, if it answered. */
   status: number | null;
@@ -652,8 +749,16 @@ export interface Calls {
     language?: string | null;
     /** Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube. */
     media?: "text" | "image" | "video" | "short" | "live" | null;
+    /** Posts with at least this many views. One whose views the network does not show is left out. */
+    min_views?: number | null;
     /** Posts with at least this many likes. */
     min_likes?: number | null;
+    /** Posts with at least this many comments. */
+    min_comments?: number | null;
+    /** With `profiles` or `communities`: only those with at least this many followers, subscribers or members. */
+    min_followers?: number | null;
+    /** With `profiles` or `communities`: only those with at most this many, such as 50000 for small channels. */
+    max_followers?: number | null;
     /** Only posts by this account, its handle or URL: what one person, company or channel said about `query`. Where the network cannot search one account, its posts are read newest first, some at a time, and those about `query` are given: `filters.reached` in the answer says how far back, the cursor goes on. */
     author?: string | null;
     /** Only inside this subreddit, channel or group: its name or URL. */
@@ -664,6 +769,8 @@ export interface Calls {
     region?: string | null;
     /** A city or country, for LinkedIn jobs. */
     location?: string | null;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
     /** The networks to search, such as x,bluesky. Left out: those where a search is cheap, about 35 credits for all of them. */
     networks?: Network[] | null | string[];
     /** Most items from each network. */
@@ -679,6 +786,8 @@ export interface Calls {
     network?: Network | null;
     /** `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing. */
     completeness?: "fast" | "full";
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
   }): Promise<GetProfileAnswer>;
   /** Up to 100 accounts of one network in one call: whether each is live, protected, suspended or gone, and its profile. One the network said nothing about is left out of the answer. Only on X, Bluesky. */
   getProfiles(question: {
@@ -687,6 +796,8 @@ export interface Calls {
     network: Network;
     /** `activity`, on Bluesky: also when each last posted, answered or reposted, as the profile's `extra.last_active_at`; null there: it never has. */
     kind?: "activity" | null;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
   }): Promise<GetProfilesAnswer>;
   /** A profile's or community's posts with text, media and metrics. What a person answered others is not among them: ask for it with `kind=replies`, where the network shows it. */
   listPosts(question: {
@@ -694,16 +805,24 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `shorts`, `streams`: only a YouTube channel's Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: every post an Instagram account shows signed-out readers, in one answer, paid by the post received. */
+    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `shorts`, `streams`: only a YouTube channel's Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
     kind?: "replies" | "reposts" | "reels" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
     /** `top` is for YouTube and Reddit communities, `hot` for Reddit communities. */
     sort?: "new" | "top" | "hot";
     /** Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new. */
     since?: string | null | Date;
-    /** Most items to return: 20 when left out and 100 at most. A page may hold fewer. With kind=all_posts: the most posts to pay for, 25 to 1000, 1000 when left out. */
+    /** Only what was posted before this day or moment (UTC). Goes with sort=new. Newer pages are read on the way and paid, up to `max_credits`: `meta.reached` says how far back it came. */
+    until?: string | null | Date;
+    /** Most items to return: 20 when left out and 100 at most. A page may hold fewer. With kind=all_posts: the most posts to pay for, 25 to 1000, 1000 when left out, on LinkedIn 50. */
     limit?: number | null;
+    /** So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of `limit` items at most. */
+    total?: number | null;
+    /** With `total` or `until`: no further page is read once it would cost more than this, 50 when left out. What was read is given, with a cursor to go on. */
+    max_credits?: number | null;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
   }): Promise<ListPostsAnswer>;
   /** One post or video in full. */
   getPost(question: {
@@ -713,6 +832,8 @@ export interface Calls {
     network?: Network | null;
     /** `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing. */
     completeness?: "fast" | "full";
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
   }): Promise<GetPostAnswer>;
   /** Comments on a post, each with the comment it answers. A link to one Reddit comment gives it with the answers to it. */
   listComments(question: {
@@ -726,8 +847,14 @@ export interface Calls {
     sort?: "top" | "new";
     /** Most items to return. A page may hold fewer. */
     limit?: number;
+    /** So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of `limit` items at most. */
+    total?: number | null;
+    /** With `total` or `until`: no further page is read once it would cost more than this, 50 when left out. What was read is given, with a cursor to go on. */
+    max_credits?: number | null;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
   }): Promise<ListCommentsAnswer>;
   /** Who follows a profile, or whom it follows. Only on X, Threads, Instagram, TikTok, Bluesky, Mastodon. */
   listConnections(question: {
@@ -741,8 +868,14 @@ export interface Calls {
     query?: string | null;
     /** Most items to return: 20 when left out and 200 at most, or up to 5000 ids. A page may hold fewer. Of a whole list: the most people to pay for, 25 to 10000, 1000 when left out. */
     limit?: number | null;
+    /** So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of `limit` items at most. */
+    total?: number | null;
+    /** With `total` or `until`: no further page is read once it would cost more than this, 50 when left out. What was read is given, with a cursor to go on. */
+    max_credits?: number | null;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
   }): Promise<ListConnectionsAnswer>;
   /** Whether one account follows another, and whether it is followed back. Only on X, Bluesky. */
   getRelation(question: {
@@ -752,8 +885,10 @@ export interface Calls {
     network?: Network | null;
     /** The second account: a URL, or a @handle on the same network. On X an account's number goes as x.com/i/user/<number>. */
     other: string;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
   }): Promise<GetRelationAnswer>;
-  /** Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, likes, author or community where the network can. */
+  /** Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can. */
   search(question: {
     /** Words, an "exact phrase", -word or a #hashtag. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit. */
     query: string;
@@ -769,8 +904,16 @@ export interface Calls {
     language?: string | null;
     /** Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube. */
     media?: "text" | "image" | "video" | "short" | "live" | null;
+    /** Posts with at least this many views. One whose views the network does not show is left out. */
+    min_views?: number | null;
     /** Posts with at least this many likes. */
     min_likes?: number | null;
+    /** Posts with at least this many comments. */
+    min_comments?: number | null;
+    /** With `profiles` or `communities`: only those with at least this many followers, subscribers or members. */
+    min_followers?: number | null;
+    /** With `profiles` or `communities`: only those with at most this many, such as 50000 for small channels. */
+    max_followers?: number | null;
     /** Only posts by this account, its handle or URL: what one person, company or channel said about `query`. Where the network cannot search one account, its posts are read newest first, some at a time, and those about `query` are given: `filters.reached` in the answer says how far back, the cursor goes on. */
     author?: string | null;
     /** Only inside this subreddit, channel or group: its name or URL. */
@@ -781,6 +924,8 @@ export interface Calls {
     region?: string | null;
     /** A city or country, for LinkedIn jobs. */
     location?: string | null;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
     network: Network;
     /** Most items to return. A page may hold fewer. */
     limit?: number;
@@ -796,6 +941,8 @@ export interface Calls {
     limit?: number;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    max_age_s?: number | null;
   }): Promise<GetTrendingAnswer>;
   /** The words said in a post's video, with times: its captions, or else its speech recognised. */
   getTranscript(question: {
@@ -805,8 +952,10 @@ export interface Calls {
     network?: Network | null;
     /** When a video has no captions, recognise its speech: 10 credits a started minute. */
     listen?: boolean;
+    /** Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the video's length (`duration_s`). */
+    max_credits?: number | null;
   }): Promise<GetTranscriptAnswer>;
-  /** A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour, unless `describe` is on, whose price takes that in. */
+  /** A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour: stills cut after the file take none, but the file after stills takes it again, for stills come from a lighter copy. With `describe`, its price takes the length in. */
   getVideo(question: {
     /** The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat. */
     target: string;
@@ -822,13 +971,19 @@ export interface Calls {
     frames?: number | null;
     /** Have a model watch the whole video with its sound and tell it: a summary and, scene by scene, what is seen, the text on screen and the sound; its speech written down too when it has no captions. 25 credits a started minute, videos up to 60 minutes. */
     describe?: boolean;
+    /** When the video has no captions, recognise its speech: 10 credits a started minute, nothing when nobody speaks. `describe` writes the speech down by itself. */
+    listen?: boolean;
+    /** Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the video's length (`duration_s`). */
+    max_credits?: number | null;
   }): Promise<GetVideoAnswer>;
-  /** Copies of a post's images and videos, by links that work for an hour, until `expires_at`; then ask again. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour. So does each started 15 MB of Truth Social images after the first. */
+  /** Copies of a post's images and videos, by links that work for an hour, until `expires_at`; then ask again. Each started 15 MB of Truth Social images after the first adds 10 credits. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour: stills cut after the file take none, but the file after stills takes it again, for stills come from a lighter copy. */
   getMedia(question: {
     /** The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat. */
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
+    /** Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the video's length (`duration_s`). */
+    max_credits?: number | null;
   }): Promise<GetMediaAnswer>;
   /** Each network's operations: whether they work now, their price, and each `kind` and `sort` with its price and filters, as the sources in use take them. No key needed; free. */
   getCapabilities(): Promise<Capabilities>;
@@ -840,8 +995,8 @@ export interface Calls {
   getUsage(): Promise<Usage>;
   /** One operation over up to 100 targets, read a few at a time while you do something else. Each target costs what its own call costs, and the whole no more than the quote in the answer. Refused, free, when the quote is over `max_credits` or your balance. */
   createBatch(question: {
-    /** What to do with each target. */
-    operation: "get_profile" | "get_post" | "list_posts" | "list_comments";
+    /** What to do with each target. `get_transcript` gives captions only, never recognised speech, so that the quote holds. */
+    operation: "get_profile" | "get_post" | "list_posts" | "list_comments" | "get_transcript";
     /** URLs, or @handles together with `network`. */
     targets: string[];
     /** Needed only when a target is not a URL. */
@@ -853,8 +1008,13 @@ export interface Calls {
     /** An https address that gets one signed POST when the batch has ended. */
     webhook_url?: string | null;
   }): Promise<BatchAnswer>;
-  /** Those that run and those that ended in the last 24 hours, newest first. Free. */
-  listBatches(): Promise<BatchesAnswer>;
+  /** Those that have not ended, then those that ended in the last 24 hours; newest first within each. Free. */
+  listBatches(question?: {
+    /** Most batches to return. */
+    limit?: number;
+    /** From the previous answer: goes on after it. */
+    cursor?: string | null;
+  }): Promise<BatchesAnswer>;
   /** How far it is and what it cost. Free. */
   getBatch(question: {
     batch_id: string;
@@ -871,71 +1031,196 @@ export interface Calls {
   stopBatch(question: {
     batch_id: string;
   }): Promise<BatchAnswer>;
-  /** List monitors */
-  listMonitors(): Promise<MonitorsAnswer>;
-  /** Watch a profile, a community or a search */
-  createMonitor(question?: {
-    /** A profile, channel or community: its URL, or a handle with `network`. */
-    target?: string | null;
-    /** Instead of `target`: words to watch in a network's search. */
-    query?: string | null;
-    network?: Network | null;
+  /** List alerts */
+  listAlerts(): Promise<AlertsAnswer>;
+  /** Watch accounts, posts, profiles, numbers, trends, or words in several networks, and be told of what matters. */
+  createAlert(question?: {
     name?: string | null;
-    /** Minutes between checks: 1440 is daily, 60 hourly. */
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out. */
+    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
+    /** With watch=trends: a country, such as PL. */
+    region?: string | null;
+    /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
+    reach?: Reach | null;
+    /** AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow in it`. 2 credits more a post AI reads; the stills of a video cost what `get_video` does, for videos of up to 3 minutes, else its cover is seen. */
+    look?: boolean | null;
+    /** Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the links of posts, with watch=numbers either. */
+    targets?: string[] | null;
+    /** Words to search for, each in every one of `networks`. */
+    queries?: string[] | null;
+    /** Where to search for `queries`, or whose trends to watch. */
+    networks?: Network[] | null | string[];
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. */
+    condition?: string | null;
+    /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
+    breakout?: number | null;
+    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. */
+    write?: string | null;
+    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
+    transcript?: boolean | null;
+    /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. */
     every_minutes?: number;
-    /** What matters to you, in your words. Each new post is then scored 0-100 with a reason. */
-    interest?: string | null;
-    /** Send only posts scored at least this, 60 at first when there is an `interest`. The rest stay in the feed. */
-    min_score?: number | null;
-    /** Send new posts to the account's email. On, unless there is a `webhook_url`. */
+    /** The hour a daily or weekly alert comes at, in `timezone`. */
+    hour?: number | null;
+    /** Such as Europe/Warsaw. */
+    timezone?: string | null;
+    /** Send to the account's email. On when no other way is given. */
     email?: boolean | null;
+    /** Send to the Telegram chat connected in the dashboard. */
+    telegram?: boolean | null;
+    /** A Slack incoming webhook: https://hooks.slack.com/services/... */
+    slack_url?: string | null;
+    /** A Discord channel's webhook: https://discord.com/api/webhooks/... */
+    discord_url?: string | null;
     /** An https address that gets a signed POST for each event. */
     webhook_url?: string | null;
-    /** With `query`: only posts in this language. */
+    /** With `queries`: only posts in this language. */
     language?: string | null;
-    /** With `query`: only posts with this. */
+    /** Only posts with this. */
     media?: "text" | "image" | "video" | "short" | "live" | null;
-    /** With `query`: only posts with at least this many likes when found. */
+    /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
-    /** With `query`: only posts by this account. */
+    /** With `queries`: only posts by this account. */
     author?: string | null;
-    /** With `query`: only inside this subreddit, channel or group. */
+    /** With `queries`: only inside this subreddit, channel or group. */
     community?: string | null;
-    /** With `query`: leave replies out. */
-    no_replies?: boolean;
-  }): Promise<MonitorAnswer>;
-  /** Get a monitor */
-  getMonitor(question: {
-    monitor_id: string;
-  }): Promise<MonitorAnswer>;
-  /** Change, pause or resume a monitor */
-  updateMonitor(question: {
-    monitor_id: string;
+    /** With `queries`: leave replies out. */
+    no_replies?: boolean | null;
+    /** Handles whose posts never come, on any of its networks: neither sent, read by AI nor charged. */
+    mute?: string[] | null;
+  }): Promise<AlertAnswer>;
+  /** What stands there now as this alert would treat it. Nothing is saved or sent. It costs one check, and 1 credit for each post AI reads, 10 at most, 3 where it sees the pictures. */
+  previewAlert(question?: {
     name?: string | null;
-    /** Minutes between checks: 1440 is daily, 60 hourly. */
-    every_minutes?: number | null;
-    /** What matters to you, in your words. Each new post is then scored 0-100 with a reason. */
-    interest?: string | null;
-    /** Send only posts scored at least this, 60 at first when there is an `interest`. The rest stay in the feed. */
-    min_score?: number | null;
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out. */
+    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
+    /** With watch=trends: a country, such as PL. */
+    region?: string | null;
+    /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
+    reach?: Reach | null;
+    /** AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow in it`. 2 credits more a post AI reads; the stills of a video cost what `get_video` does, for videos of up to 3 minutes, else its cover is seen. */
+    look?: boolean | null;
+    /** Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the links of posts, with watch=numbers either. */
+    targets?: string[] | null;
+    /** Words to search for, each in every one of `networks`. */
+    queries?: string[] | null;
+    /** Where to search for `queries`, or whose trends to watch. */
+    networks?: Network[] | null | string[];
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. */
+    condition?: string | null;
+    /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
+    breakout?: number | null;
+    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. */
+    write?: string | null;
+    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
+    transcript?: boolean | null;
+    /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. */
+    every_minutes?: number;
+    /** The hour a daily or weekly alert comes at, in `timezone`. */
+    hour?: number | null;
+    /** Such as Europe/Warsaw. */
+    timezone?: string | null;
+    /** Send to the account's email. On when no other way is given. */
     email?: boolean | null;
+    /** Send to the Telegram chat connected in the dashboard. */
+    telegram?: boolean | null;
+    /** A Slack incoming webhook: https://hooks.slack.com/services/... */
+    slack_url?: string | null;
+    /** A Discord channel's webhook: https://discord.com/api/webhooks/... */
+    discord_url?: string | null;
     /** An https address that gets a signed POST for each event. */
     webhook_url?: string | null;
-    paused?: boolean | null;
-  }): Promise<MonitorAnswer>;
-  /** Delete a monitor and its feed */
-  deleteMonitor(question: {
-    monitor_id: string;
-  }): Promise<null>;
-  /** Send a sample to the webhook */
-  testMonitor(question: {
-    monitor_id: string;
-  }): Promise<TestAnswer>;
-  /** What monitors found, newest first */
+    /** With `queries`: only posts in this language. */
+    language?: string | null;
+    /** Only posts with this. */
+    media?: "text" | "image" | "video" | "short" | "live" | null;
+    /** With `queries`: only posts with at least this many likes when found. */
+    min_likes?: number | null;
+    /** With `queries`: only posts by this account. */
+    author?: string | null;
+    /** With `queries`: only inside this subreddit, channel or group. */
+    community?: string | null;
+    /** With `queries`: leave replies out. */
+    no_replies?: boolean | null;
+    /** Handles whose posts never come, on any of its networks: neither sent, read by AI nor charged. */
+    mute?: string[] | null;
+  }): Promise<PreviewAnswer>;
+  /** What alerts found, newest first */
   listEvents(question?: {
-    monitor_id?: string | null;
-    min_score?: number;
+    alert_id?: string | null;
+    /** `sent`: what was sent. `skipped`: what AI turned away, with the reason. `all`: both. */
+    show?: "sent" | "skipped" | "all";
     limit?: number;
     cursor?: string | null;
   }): Promise<Events>;
+  /** Get an alert */
+  getAlert(question: {
+    alert_id: string;
+  }): Promise<AlertAnswer>;
+  /** Change, pause or resume an alert */
+  updateAlert(question: {
+    alert_id: string;
+    name?: string | null;
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out. */
+    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
+    /** With watch=trends: a country, such as PL. */
+    region?: string | null;
+    /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
+    reach?: Reach | null;
+    /** AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow in it`. 2 credits more a post AI reads; the stills of a video cost what `get_video` does, for videos of up to 3 minutes, else its cover is seen. */
+    look?: boolean | null;
+    /** Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the links of posts, with watch=numbers either. */
+    targets?: string[] | null;
+    /** Words to search for, each in every one of `networks`. */
+    queries?: string[] | null;
+    /** Where to search for `queries`, or whose trends to watch. */
+    networks?: Network[] | null | string[];
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. */
+    condition?: string | null;
+    /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
+    breakout?: number | null;
+    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. */
+    write?: string | null;
+    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
+    transcript?: boolean | null;
+    /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. */
+    every_minutes?: number | null;
+    /** The hour a daily or weekly alert comes at, in `timezone`. */
+    hour?: number | null;
+    /** Such as Europe/Warsaw. */
+    timezone?: string | null;
+    /** Send to the account's email. On when no other way is given. */
+    email?: boolean | null;
+    /** Send to the Telegram chat connected in the dashboard. */
+    telegram?: boolean | null;
+    /** A Slack incoming webhook: https://hooks.slack.com/services/... */
+    slack_url?: string | null;
+    /** A Discord channel's webhook: https://discord.com/api/webhooks/... */
+    discord_url?: string | null;
+    /** An https address that gets a signed POST for each event. */
+    webhook_url?: string | null;
+    /** With `queries`: only posts in this language. */
+    language?: string | null;
+    /** Only posts with this. */
+    media?: "text" | "image" | "video" | "short" | "live" | null;
+    /** With `queries`: only posts with at least this many likes when found. */
+    min_likes?: number | null;
+    /** With `queries`: only posts by this account. */
+    author?: string | null;
+    /** With `queries`: only inside this subreddit, channel or group. */
+    community?: string | null;
+    /** With `queries`: leave replies out. */
+    no_replies?: boolean | null;
+    /** Handles whose posts never come, on any of its networks: neither sent, read by AI nor charged. */
+    mute?: string[] | null;
+    paused?: boolean | null;
+  }): Promise<AlertAnswer>;
+  /** Delete an alert and its feed */
+  deleteAlert(question: {
+    alert_id: string;
+  }): Promise<null>;
+  /** Send a sample by each channel */
+  testAlert(question: {
+    alert_id: string;
+  }): Promise<TestAnswer>;
 }

@@ -4,13 +4,14 @@ from __future__ import annotations
 from typing import Any, Literal, TypedDict
 
 __all__ = [
-    "Network", "AccountId", "AccountState", "Applied", "Author", "BatchAnswer", "BatchItemOut", "BatchItemsAnswer", "BatchOptions",
-    "BatchOut", "BatchesAnswer", "Capabilities", "Choice", "Comment", "Counts", "DayOfUse", "Description", "Error", "EventOut",
-    "Events", "EventsMeta", "File", "FilterOffer", "Frame", "GetMediaAnswer", "GetPostAnswer", "GetProfileAnswer", "GetProfilesAnswer",
-    "GetRelationAnswer", "GetTranscriptAnswer", "GetTrendingAnswer", "GetVideoAnswer", "Job", "JobAnswer", "Leg", "Link",
-    "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer", "ManyAnswer", "Media", "Meta", "Metrics", "Missing",
-    "MonitorAnswer", "MonitorOut", "MonitorsAnswer", "Offer", "Page", "Post", "PostFiles", "Profile", "Relation", "Relevance", "Scene",
-    "SearchAnswer", "Segment", "Spent", "TestAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
+    "Network", "AccountId", "AccountState", "AlertAnswer", "AlertOut", "AlertsAnswer", "Applied", "Author", "BatchAnswer",
+    "BatchItemOut", "BatchItemsAnswer", "BatchOptions", "BatchOut", "BatchesAnswer", "Capabilities", "Changed", "Choice", "Comment",
+    "Counts", "DayOfUse", "Description", "Error", "EventOut", "Events", "EventsMeta", "File", "FilterOffer", "Frame", "GetMediaAnswer",
+    "GetPostAnswer", "GetProfileAnswer", "GetProfilesAnswer", "GetRelationAnswer", "GetTranscriptAnswer", "GetTrendingAnswer",
+    "GetVideoAnswer", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer", "ManyAnswer",
+    "Media", "Meta", "Metrics", "Missing", "Number", "Offer", "Page", "PlaceOut", "Post", "PostFiles", "Preview", "PreviewAnswer",
+    "Previewed", "Profile", "Reach", "Relation", "Scene", "SearchAnswer", "Segment", "Spent", "TestAnswer", "Transcript", "Trend",
+    "Tried", "Usage", "Video",
 ]
 
 Network = Literal[
@@ -39,6 +40,52 @@ class AccountState(TypedDict):
     state: Literal["live", "protected", "suspended", "deactivated", "not_found", "unavailable"]
     #: Of a live or protected account.
     profile: Profile | None
+
+
+class AlertAnswer(TypedDict):
+    data: AlertOut
+
+
+class AlertOut(TypedDict):
+    id: str
+    name: str
+    watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends"]
+    region: str | None
+    places: list[PlaceOut]
+    condition: str | None
+    breakout: float | None
+    reach: Reach | None
+    look: bool
+    write: str | None
+    transcript: bool
+    every_minutes: int
+    hour: int
+    timezone: str
+    email: bool
+    telegram: bool
+    slack_url: str | None
+    discord_url: str | None
+    webhook_url: str | None
+    #: Signs each POST by the Standard Webhooks scheme.
+    webhook_secret: str | None
+    state: Literal["active", "paused"]
+    #: `done`: every number it waited for has come. Give it a new `reach` to start it again.
+    paused_why: Literal["owner", "credits", "gone", "admin", "done"] | None
+    #: With `admin`: why we paused it.
+    paused_note: str | None
+    checked_at: str | None
+    next_check_at: str | None
+    #: What one check of all its places costs, whether it finds something new or not. A failed one is free.
+    check_credits: int
+    #: A search's filters: only posts that meet them are told and charged.
+    filters: dict[str, str | int | bool]
+    #: Handles whose posts never come.
+    mute: list[str]
+    created_at: str
+
+
+class AlertsAnswer(TypedDict):
+    data: list[AlertOut]
 
 
 class Applied(TypedDict):
@@ -79,7 +126,7 @@ class BatchItemOut(TypedDict):
     #: Why it was skipped.
     why: str | None
     #: What the operation gives for one target.
-    data: Profile | list[Post] | Post | list[Comment] | None
+    data: Profile | list[Post] | Post | list[Comment] | Video | None
     #: A list goes on: ask the operation itself with this `cursor`, and the same options.
     page: Page | None
     meta: Meta | None
@@ -107,7 +154,7 @@ class BatchOptions(TypedDict, total=False):
 
 class BatchOut(TypedDict):
     id: str
-    operation: Literal["get_profile", "get_post", "list_posts", "list_comments"]
+    operation: Literal["get_profile", "get_post", "list_posts", "list_comments", "get_transcript"]
     #: `paused`: the credits ran out. It goes on by itself once there are more, and ends after a day without them.
     state: Literal["running", "paused", "ended"]
     #: Why it is paused, or ended before every target was read.
@@ -133,11 +180,18 @@ class BatchOut(TypedDict):
 
 class BatchesAnswer(TypedDict):
     data: list[BatchOut]
+    page: Page
 
 
 class Capabilities(TypedDict):
     #: Network -> operation -> what it takes there and costs.
     data: dict[str, dict[str, Offer]]
+
+
+class Changed(TypedDict):
+    what: Literal["name", "bio", "links", "verified", "live"]
+    was: str | bool | list[str]
+    now: str | bool | list[str]
 
 
 class Choice(TypedDict):
@@ -154,7 +208,7 @@ class Choice(TypedDict):
     filters: dict[str, FilterOffer]
     #: A sort given only when the call carries more: a filter to give, or `full_name`, words that are a person's first and last name.
     needs: dict[str, list[str]]
-    #: A monitor can watch the newest of these posts here: an account's or a community's, or a search's.
+    #: An alert can watch the newest of these posts here: an account's or a community's, or a search's.
     watch: bool
 
 
@@ -187,7 +241,7 @@ class Counts(TypedDict):
 
 class DayOfUse(TypedDict):
     day: str
-    #: `monitor`: posts that monitors found.
+    #: `alert_post`: posts that alerts found, `alert_ai`: posts AI read for them, `alert_check`: checks of their places.
     operation: str
     calls: int
     credits: int
@@ -210,13 +264,29 @@ class Error(TypedDict):
 
 
 class EventOut(TypedDict):
+    #: Whether it meets what the alert asks for. Null: nothing was asked, or AI could not answer.
+    matched: bool | None
+    #: Why, in one sentence.
+    reason: str | None
+    #: What AI wrote, as `write` asked.
+    note: str | None
+    #: How many times the account's usual views or likes it got.
+    times_usual: float | None
     id: str
-    monitor_id: str
-    monitor: str
-    type: Literal["new_post", "gap", "limit", "paused"]
+    alert_id: str
+    alert: str
+    #: What was found; `number`: it was reached; `profile`: it changed. `gap`, `limit` and `paused` are notices, free of charge.
+    type: Literal["post", "comment", "account", "job", "trend", "number", "profile", "gap", "limit", "paused"]
     created_at: str
     post: Post | None
-    relevance: Relevance | None
+    #: The comment, account, job or trend found.
+    item: Any | None
+    number: Number | None
+    #: What of a profile changed.
+    changes: list[Changed]
+    #: The account or post a number or a change is of.
+    url: str | None
+    transcript: str | None
     message: str | None
     #: Each channel with its state: pending, sent or failed.
     sent: dict[str, str]
@@ -414,6 +484,10 @@ class Meta(TypedDict):
     filters: Applied | None
     #: `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. Null: the order asked for.
     order: Literal["approximate"] | None
+    #: Of a call with `total` or `until`: how many pages it read, each paid as one.
+    pages: int | None
+    #: Of a call for posts with `total` or `until`: it has read back to this moment.
+    reached: str | None
     #: Rows left out of this view, such as those with no public address.
     left_out: int | None
 
@@ -434,49 +508,21 @@ class Missing(TypedDict):
     #: What is unknown or not as asked, such as `bio`, `metrics.views`, `more_posts` or `sort`.
     field: str
     #: Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`,
-    #: `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `no_public_address`,
-    #: `not_fetched`, `not_on_network`, `archive_behind`.
+    #: `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `near_words`,
+    #: `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`; and why a call with `total` stopped short:
+    #: `past_max_credits`, `past_time`, `page_failed`, `insufficient_credits`, `key_cap_reached`.
     code: str
     #: The same in words.
     reason: str
 
 
-class MonitorAnswer(TypedDict):
-    data: MonitorOut
-
-
-class MonitorOut(TypedDict):
-    id: str
-    name: str
-    network: Network
-    #: The URL watched, or the words searched for.
-    watching: str
-    every_minutes: int
-    interest: str | None
-    min_score: int
-    email: bool
-    webhook_url: str | None
-    #: Signs each POST by the Standard Webhooks scheme.
-    webhook_secret: str | None
-    state: Literal["active", "paused"]
-    paused_why: Literal["owner", "credits", "gone", "admin"] | None
-    #: With `admin`: why we paused it.
-    paused_note: str | None
-    #: Why the last check failed, while it does.
-    problem: str | None
-    checked_at: str | None
-    next_check_at: str | None
-    #: About how many posts are made there in a day, each 1 credit when new. 0: fewer than one.
-    posts_a_day: int | None
-    #: What one check costs, whether it finds something new or not. A failed one is free.
-    check_credits: int
-    #: A search's filters: only posts that meet them are told and charged.
-    filters: dict[str, str | int | bool]
-    created_at: str
-
-
-class MonitorsAnswer(TypedDict):
-    data: list[MonitorOut]
+class Number(TypedDict):
+    metric: str
+    #: What it came to.
+    goal: int
+    #: What it is now.
+    value: int
+    was: int | None
 
 
 class Offer(TypedDict):
@@ -492,6 +538,24 @@ class Offer(TypedDict):
 class Page(TypedDict):
     cursor: str | None
     has_more: bool
+
+
+class PlaceOut(TypedDict):
+    network: Network
+    kind: Literal["account", "post", "search", "trends"]
+    #: The URL watched, or the words searched for.
+    watching: str
+    checked_at: str | None
+    #: Why its last check failed, while it does.
+    problem: str | None
+    #: What the checks cannot see there: a network may show only a part of a post's comments.
+    note: str | None
+    #: About how many posts are made there in a day. 0: fewer than one.
+    posts_a_day: int | None
+    #: With watch=numbers: what it was when last read.
+    number: int | None
+    #: The number it waited for has come: this place is read no more.
+    reached: bool
 
 
 class Post(TypedDict):
@@ -530,6 +594,34 @@ class PostFiles(TypedDict):
     files: list[File]
 
 
+class Preview(TypedDict):
+    posts: list[Previewed]
+    #: How many posts, comments, accounts and so on were looked at.
+    read: int
+    #: What this look cost.
+    credits: int
+    places: list[PlaceOut]
+    check_credits: int
+
+
+class PreviewAnswer(TypedDict):
+    data: Preview
+
+
+class Previewed(TypedDict):
+    #: Whether it meets what the alert asks for. Null: nothing was asked, or AI could not answer.
+    matched: bool | None
+    #: Why, in one sentence.
+    reason: str | None
+    #: What AI wrote, as `write` asked.
+    note: str | None
+    #: How many times the account's usual views or likes it got.
+    times_usual: float | None
+    post: Post | None
+    #: What it is when it is no post: a comment, a profile, a trend or a job.
+    item: Any | None
+
+
 class Profile(TypedDict):
     #: What row this is: `post`, `profile`, `comment`, `trend` or `job`.
     type: Literal["profile"]
@@ -561,6 +653,16 @@ class Profile(TypedDict):
     extra: dict[str, Any]
 
 
+class Reach(TypedDict):
+    #: Of an account: followers, following, posts, total_views, total_likes. Of a post: views, likes, comments, shares.
+    metric: Literal["followers", "following", "posts", "total_views", "total_likes", "views", "likes", "comments", "shares"]
+    value: int
+    #: `down`: tell when it falls below.
+    direction: Literal["up", "down"]
+    #: Tell at each further `value` too: every 1,000 followers. Else once, and the alert is done.
+    every: bool
+
+
 class Relation(TypedDict):
     type: Literal["relation"]
     network: Network
@@ -572,11 +674,6 @@ class Relation(TypedDict):
     follows: bool | None
     #: `other` follows `target`.
     followed_by: bool | None
-
-
-class Relevance(TypedDict):
-    score: int
-    reason: str
 
 
 class Scene(TypedDict):
@@ -605,7 +702,8 @@ class Spent(TypedDict):
 
 
 class TestAnswer(TypedDict):
-    data: Tried
+    #: One for each of the alert's channels.
+    data: list[Tried]
 
 
 class Transcript(TypedDict):
@@ -631,7 +729,8 @@ class Trend(TypedDict):
 
 
 class Tried(TypedDict):
-    #: Your address answered with a 2xx.
+    channel: Literal["email", "telegram", "slack", "discord", "webhook"]
+    #: It was taken there.
     delivered: bool
     #: The status it answered with, if it answered.
     status: int | None

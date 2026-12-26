@@ -86,34 +86,39 @@ export const calls = {
     "method": "POST",
     "path": "/v1/batches/{batch_id}/stop"
   },
-  "listMonitors": {
+  "listAlerts": {
     "method": "GET",
-    "path": "/v1/monitors"
+    "path": "/v1/alerts"
   },
-  "createMonitor": {
+  "createAlert": {
     "method": "POST",
-    "path": "/v1/monitors",
+    "path": "/v1/alerts",
     "body": true
   },
-  "getMonitor": {
-    "method": "GET",
-    "path": "/v1/monitors/{monitor_id}"
-  },
-  "updateMonitor": {
-    "method": "PATCH",
-    "path": "/v1/monitors/{monitor_id}",
-    "body": true
-  },
-  "deleteMonitor": {
-    "method": "DELETE",
-    "path": "/v1/monitors/{monitor_id}"
-  },
-  "testMonitor": {
+  "previewAlert": {
     "method": "POST",
-    "path": "/v1/monitors/{monitor_id}/test"
+    "path": "/v1/alerts/preview",
+    "body": true
   },
   "listEvents": {
     "method": "GET",
-    "path": "/v1/events"
+    "path": "/v1/alerts/events"
+  },
+  "getAlert": {
+    "method": "GET",
+    "path": "/v1/alerts/{alert_id}"
+  },
+  "updateAlert": {
+    "method": "PATCH",
+    "path": "/v1/alerts/{alert_id}",
+    "body": true
+  },
+  "deleteAlert": {
+    "method": "DELETE",
+    "path": "/v1/alerts/{alert_id}"
+  },
+  "testAlert": {
+    "method": "POST",
+    "path": "/v1/alerts/{alert_id}/test"
   }
 };

@@ -43,8 +43,15 @@ test('a busy answer is asked again under one key', async () => {
 });
 test('a pause past the wait is not slept', async () => {
   script = Array(9).fill([503, failed('source_unavailable', true, { retry_after: 1_900_000 })]);
-  await assert.rejects(client.getPost({ target: 'u' }), (e) => e.code === 'source_unavailable' && e.details.retry_after === 1_900_000);
+  await assert.rejects(client.getPost({ target: 'u' }), (e) => e.code === 'source_unavailable' && e.retryAfter === 1_900_000);
   assert.equal(seen.length, 1);
+});
+test('the pause the server asks for is taken, and a long one is left to the caller', async () => {
+  script = [[503, failed('source_unavailable', true), { 'retry-after': '4' }], [200, { data: 1 }]];
+  assert.equal((await client.getPost({ target: 'u' })).data, 1);
+  script = Array(9).fill([503, failed('source_unavailable', true), { 'retry-after': '60' }]);
+  await assert.rejects(client.getPost({ target: 'u' }), (e) => e.code === 'source_unavailable' && e.retryAfter === 60);
+  assert.deepEqual([slept.filter((s) => s !== 3), seen.length], [[4], 3]); // Node's own timers take 3
 });
 test('a final error is thrown at once by code; a busy one after five tries', async () => {
   script = [[404, failed('not_found')]];
@@ -55,9 +62,11 @@ test('a final error is thrown at once by code; a busy one after five tries', asy
   assert.equal(seen.length, 6);
 });
 test('a long call is waited for, and names its job when it takes too long', async () => {
-  script = [running, running, [200, { data: 'words' }]];
+  script = [[...running, { 'retry-after': '7' }], running, [409, failed('in_progress', true), { 'retry-after': '60' }], [200, { data: 'words' }]];
   assert.equal((await client.getTranscript({ target: 'u' })).data, 'words');
-  assert.deepEqual(seen.map((s) => s.path), ['/v1/transcript', '/v1/jobs/j1', '/v1/jobs/j1']);
+  assert.deepEqual(seen.map((s) => s.path), ['/v1/transcript', '/v1/jobs/j1', '/v1/jobs/j1', '/v1/jobs/j1']);
+  // When its 202 says, else every 5 s; the same request still going on is asked again as soon.
+  assert.deepEqual(slept.filter((s) => s !== 3), [7, 5, 5]);
   client.wait = -1;
   script = [running];
   await assert.rejects(client.getVideo({ target: 'u' }), (e) => e instanceof StillRunning && e.jobId === 'j1');
@@ -69,12 +78,12 @@ test('each reads no page past the last item needed', async () => {
 });
 test('a change is sent once, and null clears a field', async () => {
   script = [[503, failed('unavailable', true)], [200, { data: {} }], [204, null]];
-  await assert.rejects(client.createMonitor({ target: 'u', every_minutes: 60 }));
-  assert.deepEqual([seen.length, seen[0].body], [1, { target: 'u', every_minutes: 60 }]);
-  await client.updateMonitor({ monitor_id: 'm/1', webhook_url: null });
-  assert.deepEqual([seen[1].method, seen[1].path, seen[1].body], ['PATCH', '/v1/monitors/m%2F1', { webhook_url: null }]);
-  assert.equal(await client.deleteMonitor({ monitor_id: 'm' }), null);
-  await assert.rejects(client.getMonitor({}), TypeError);
+  await assert.rejects(client.createAlert({ targets: ['u'], every_minutes: 60 }));
+  assert.deepEqual([seen.length, seen[0].body], [1, { targets: ['u'], every_minutes: 60 }]);
+  await client.updateAlert({ alert_id: 'm/1', webhook_url: null });
+  assert.deepEqual([seen[1].method, seen[1].path, seen[1].body], ['PATCH', '/v1/alerts/m%2F1', { webhook_url: null }]);
+  assert.equal(await client.deleteAlert({ alert_id: 'm' }), null);
+  await assert.rejects(client.getAlert({}), TypeError);
 });
 test('a change with a key is sent again under the same one', async () => {
   script = [[503, failed('unavailable', true)], [201, { data: { id: 'b' } }]];
@@ -82,9 +91,9 @@ test('a change with a key is sent again under the same one', async () => {
   assert.ok(seen[0].headers['idempotency-key'] && seen[0].headers['idempotency-key'] === seen[1].headers['idempotency-key']);
 });
 test('the key never follows a redirect', async () => {
-  script = Array(5).fill([302, null, { location: '/elsewhere' }]);
-  await assert.rejects(client.getUsage());
-  assert.ok(seen.every((s) => s.path === '/v1/usage'));
+  script = [[302, null, { location: '/elsewhere' }]];
+  await assert.rejects(client.getUsage(), { code: 'unavailable', status: 302 });
+  assert.deepEqual(seen.map((s) => s.path), ['/v1/usage']);
 });
 test('only our own fresh webhook is read', async () => {
   const key = Buffer.from('k'.repeat(24));

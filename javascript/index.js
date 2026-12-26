@@ -1,18 +1,22 @@
 // One small client over the REST API: a call, a list page by page, a long call waited for, errors by code. No dependencies.
 import { calls } from './calls.js';
 
-const VERSION = '0.1.4';
+const VERSION = '0.1.5';
 /** Another one: `apiUrl` or SOCIALSCRAPER_API_URL. */
 const API_URL = 'https://api.socialscraper.ai';
 const TRIES = 5;
+/** Seconds between asks for a long call's answer, where its 202 does not say (its `Retry-After`). */
+const POLL = 5;
+/** The longest pause one call takes before it asks again. A longer one the server asks for is the caller's to decide: the error says when. */
+const MOST_PAUSE = 30;
 const env = globalThis.process?.env ?? {};
 const pause = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
 const text = (value) => (value instanceof Date ? value.toISOString() : Array.isArray(value) ? value.join(',') : String(value));
 
 export class SocialScraperError extends Error {
-  constructor(code, message, { status = 0, retryable = false, request_id = null, details } = {}) {
+  constructor(code, message, { status = 0, retryable = false, request_id = null, details, retry_after = null } = {}) {
     super(`${code}: ${message}`);
-    Object.assign(this, { name: 'SocialScraperError', code, status, retryable, requestId: request_id, details: details ?? {} });
+    Object.assign(this, { name: 'SocialScraperError', code, status, retryable, requestId: request_id, details: details ?? {}, retryAfter: retry_after });
   }
 }
 export class StillRunning extends SocialScraperError {
@@ -32,20 +36,24 @@ export class Client {
     this.timeout = timeout;
     this.wait = wait;
   }
+  /** The status, the JSON body and the seconds its `Retry-After` asks to wait (null where it says none, or a date). */
   async #send(method, path, headers, body) {
     let response, raw;
     try {
-      // `redirect: 'error'`: the key goes to the API's own address and nowhere else.
-      response = await fetch(this.#url + path, { method, body, redirect: 'error', signal: AbortSignal.timeout(this.timeout * 1000),
+      // `redirect: 'manual'`: the key goes to the API's own address and nowhere else, and a redirect is an answer, not a dropped
+      // line tried again (Node gives its 3xx, a browser status 0), as in Python.
+      response = await fetch(this.#url + path, { method, body, redirect: 'manual', signal: AbortSignal.timeout(this.timeout * 1000),
         headers: { authorization: `Bearer ${this.#key}`, accept: 'application/json', 'user-agent': `socialscraper-js/${VERSION}`, ...headers } });
       raw = await response.text();
     } catch (lost) { // the line dropped, or nothing answered in time
-      return { status: 0, answer: { error: { code: 'offline', message: String(lost?.cause ?? lost), retryable: true } } };
+      return { status: 0, answer: { error: { code: 'offline', message: String(lost?.cause ?? lost), retryable: true } }, said: null };
     }
+    const after = response.headers.get('retry-after')?.trim() ?? '';
+    const said = /^\d+$/.test(after) ? Number(after) : null;
     try {
-      return { status: response.status, answer: raw ? JSON.parse(raw) : null };
+      return { status: response.status, answer: raw ? JSON.parse(raw) : null, said };
     } catch {
-      return { status: response.status, answer: { error: { code: 'unavailable', message: `The server answered ${response.status} with no JSON.`, retryable: response.status >= 500 } } };
+      return { status: response.status, answer: { error: { code: 'unavailable', message: `The server answered ${response.status} with no JSON.`, retryable: response.status >= 500 } }, said };
     }
   }
   /** One call, tried again where that is safe. A read, and a change that is `keyed`, carries one idempotency key through its tries, so it is done and paid for once. */
@@ -57,10 +65,11 @@ export class Client {
     const sent = body && JSON.stringify(body);
     const until = Date.now() + this.wait * 1000;
     for (let tries = 0, job; ;) {
-      const { status, answer } = await this.#send(method, at, headers, sent);
+      const { status, answer, said } = await this.#send(method, at, headers, sent);
       if (status === 202 || answer?.error?.code === 'in_progress') {
         if (status === 202) { job = answer.job.id; at = `/v1/jobs/${job}`; headers = {}; }
-        if (Date.now() <= until) { await pause(3); continue; }
+        // A job is asked for when its 202 says; the same request still going on under its key, soon. Never past `wait`.
+        if (Date.now() <= until) { await pause(Math.max(0, Math.min(status === 202 && said ? said : POLL, MOST_PAUSE, (until - Date.now()) / 1000))); continue; }
         if (job) throw new StillRunning(job);
       }
       if (!answer?.error && status >= 200 && status < 300) return answer;
@@ -68,9 +77,10 @@ export class Client {
       tries += 1;
       // What changes something is sent again only when the API says it did not begin.
       const again = error.retryable && (safe || error.code === 'rate_limited');
-      const seconds = error.details?.retry_after || 2 ** (tries - 1);
-      // A spent allowance may come back in weeks: a pause past `wait` is the caller's to decide.
-      if (!again || tries >= TRIES || Date.now() + seconds * 1000 > until) throw new SocialScraperError(error.code, error.message, { ...error, status });
+      const told = error.details?.retry_after || said || null;
+      const seconds = told || 2 ** (tries - 1);
+      // A source down for a while, or an allowance spent for weeks: a pause that long is the caller's to decide, told when.
+      if (!again || tries >= TRIES || seconds > MOST_PAUSE || Date.now() + seconds * 1000 > until) throw new SocialScraperError(error.code, error.message, { ...error, status, retry_after: told });
       await pause(seconds);
     }
   }

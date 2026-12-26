@@ -26,12 +26,17 @@ class Client(Caller):
         until: str | None | date = None,
         language: str | None = None,
         media: Literal["text", "image", "video", "short", "live"] | None = None,
+        min_views: int | None = None,
         min_likes: int | None = None,
+        min_comments: int | None = None,
+        min_followers: int | None = None,
+        max_followers: int | None = None,
         author: str | None = None,
         community: str | None = None,
         no_replies: bool | None = None,
         region: str | None = None,
         location: str | None = None,
+        max_age_s: int | None = None,
         networks: list[Network] | None | list[str] = None,
         limit: int | None = None,
         max_credits: int | None = None,
@@ -48,7 +53,11 @@ class Client(Caller):
         until: Only what was made before this day or moment (UTC).
         language: Two-letter language code, such as en.
         media: Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube.
+        min_views: Posts with at least this many views. One whose views the network does not show is left out.
         min_likes: Posts with at least this many likes.
+        min_comments: Posts with at least this many comments.
+        min_followers: With `profiles` or `communities`: only those with at least this many followers, subscribers or members.
+        max_followers: With `profiles` or `communities`: only those with at most this many, such as 50000 for small channels.
         author: Only posts by this account, its handle or URL: what one person, company or channel said about `query`. Where the network
             cannot search one account, its posts are read newest first, some at a time, and those about `query` are given: `filters.reached`
             in the answer says how far back, the cursor goes on.
@@ -56,14 +65,18 @@ class Client(Caller):
         no_replies: Leave replies out.
         region: Two-letter country code, where the network applies it itself.
         location: A city or country, for LinkedIn jobs.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         networks: The networks to search, such as x,bluesky. Left out: those where a search is cheap, about 35 credits for all of them.
         limit: Most items from each network.
         max_credits: Refused, free, when its quote is more than this.
         """
         given = {
             "query": query, "kind": kind, "sort": sort, "since": since, "until": until, "language": language, "media": media,
-            "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "region": region,
-            "location": location, "networks": networks, "limit": limit, "max_credits": max_credits,
+            "min_views": min_views, "min_likes": min_likes, "min_comments": min_comments, "min_followers": min_followers,
+            "max_followers": max_followers, "author": author, "community": community, "no_replies": no_replies, "region":
+            region, "location": location, "max_age_s": max_age_s, "networks": networks, "limit": limit, "max_credits":
+            max_credits,
         }
         return self._call("GET", "/v1/search/many", given)
 
@@ -73,24 +86,39 @@ class Client(Caller):
         *,
         network: Network | None = None,
         completeness: Literal["fast", "full"] | None = None,
+        max_age_s: int | None = None,
     ) -> GetProfileAnswer:
         """A person, company, channel or community: name, bio, avatar, counts, links.
 
         target: A URL, or a @handle together with `network`.
         network: Needed only when `target` is not a URL.
         completeness: `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         """
-        return self._call("GET", "/v1/profile", {"target": target, "network": network, "completeness": completeness})
+        given = {
+            "target": target, "network": network, "completeness": completeness, "max_age_s": max_age_s,
+        }
+        return self._call("GET", "/v1/profile", given)
 
-    def get_profiles(self, targets: list[str], network: Network, *, kind: Literal["activity"] | None = None) -> GetProfilesAnswer:
+    def get_profiles(
+        self,
+        targets: list[str],
+        network: Network,
+        *,
+        kind: Literal["activity"] | None = None,
+        max_age_s: int | None = None,
+    ) -> GetProfilesAnswer:
         """Up to 100 accounts of one network in one call: whether each is live, protected, suspended or gone, and its profile. One the network said nothing about is left out of the answer. Only on X, Bluesky.
 
         targets: Up to 100 accounts of one network, separated by commas. On X each by its number, `44196397` or x.com/i/user/44196397; on
             Bluesky by did or handle.
         kind: `activity`, on Bluesky: also when each last posted, answered or reposted, as the profile's `extra.last_active_at`; null there:
             it never has.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         """
-        return self._call("GET", "/v1/profiles", {"targets": targets, "network": network, "kind": kind})
+        return self._call("GET", "/v1/profiles", {"targets": targets, "network": network, "kind": kind, "max_age_s": max_age_s})
 
     def list_posts(
         self,
@@ -100,8 +128,12 @@ class Client(Caller):
         kind: Literal["replies", "reposts", "reels", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts"] | None = None,
         sort: Literal["new", "top", "hot"] | None = None,
         since: str | None | date = None,
+        until: str | None | date = None,
         limit: int | None = None,
+        total: int | None = None,
+        max_credits: int | None = None,
         cursor: str | None = None,
+        max_age_s: int | None = None,
     ) -> ListPostsAnswer:
         """A profile's or community's posts with text, media and metrics. What a person answered others is not among them: ask for it with `kind=replies`, where the network shows it.
 
@@ -111,16 +143,25 @@ class Client(Caller):
             others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `shorts`, `streams`: only a
             YouTube channel's Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library.
             `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was
-            written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: every post an
-            Instagram account shows signed-out readers, in one answer, paid by the post received.
+            written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or
+            LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received.
         sort: `top` is for YouTube and Reddit communities, `hot` for Reddit communities.
         since: Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new.
+        until: Only what was posted before this day or moment (UTC). Goes with sort=new. Newer pages are read on the way and paid, up to
+            `max_credits`: `meta.reached` says how far back it came.
         limit: Most items to return: 20 when left out and 100 at most. A page may hold fewer. With kind=all_posts: the most posts to pay
-            for, 25 to 1000, 1000 when left out.
+            for, 25 to 1000, 1000 when left out, on LinkedIn 50.
+        total: So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of
+            `limit` items at most.
+        max_credits: With `total` or `until`: no further page is read once it would cost more than this, 50 when left out. What was read is
+            given, with a cursor to go on.
         cursor: From the previous answer: goes on after it.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         """
         given = {
-            "target": target, "network": network, "kind": kind, "sort": sort, "since": since, "limit": limit, "cursor": cursor,
+            "target": target, "network": network, "kind": kind, "sort": sort, "since": since, "until": until, "limit": limit,
+            "total": total, "max_credits": max_credits, "cursor": cursor, "max_age_s": max_age_s,
         }
         return self._call("GET", "/v1/posts", given)
 
@@ -130,14 +171,17 @@ class Client(Caller):
         *,
         network: Network | None = None,
         completeness: Literal["fast", "full"] | None = None,
+        max_age_s: int | None = None,
     ) -> GetPostAnswer:
         """One post or video in full.
 
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
         completeness: `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         """
-        return self._call("GET", "/v1/post", {"target": target, "network": network, "completeness": completeness})
+        return self._call("GET", "/v1/post", {"target": target, "network": network, "completeness": completeness, "max_age_s": max_age_s})
 
     def list_comments(
         self,
@@ -147,7 +191,10 @@ class Client(Caller):
         parent: str | None = None,
         sort: Literal["top", "new"] | None = None,
         limit: int | None = None,
+        total: int | None = None,
+        max_credits: int | None = None,
         cursor: str | None = None,
+        max_age_s: int | None = None,
     ) -> ListCommentsAnswer:
         """Comments on a post, each with the comment it answers. A link to one Reddit comment gives it with the answers to it.
 
@@ -157,10 +204,17 @@ class Client(Caller):
             there are.
         sort: `new` is not offered on TikTok, Threads, Pinterest, Twitch.
         limit: Most items to return. A page may hold fewer.
+        total: So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of
+            `limit` items at most.
+        max_credits: With `total` or `until`: no further page is read once it would cost more than this, 50 when left out. What was read is
+            given, with a cursor to go on.
         cursor: From the previous answer: goes on after it.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         """
         given = {
-            "target": target, "network": network, "parent": parent, "sort": sort, "limit": limit, "cursor": cursor,
+            "target": target, "network": network, "parent": parent, "sort": sort, "limit": limit, "total": total, "max_credits":
+            max_credits, "cursor": cursor, "max_age_s": max_age_s,
         }
         return self._call("GET", "/v1/comments", given)
 
@@ -172,7 +226,10 @@ class Client(Caller):
         kind: Literal["followers", "following", "follower_ids", "following_ids", "all_followers", "all_following"] | None = None,
         query: str | None = None,
         limit: int | None = None,
+        total: int | None = None,
+        max_credits: int | None = None,
         cursor: str | None = None,
+        max_age_s: int | None = None,
     ) -> ListConnectionsAnswer:
         """Who follows a profile, or whom it follows. Only on X, Threads, Instagram, TikTok, Bluesky, Mastodon.
 
@@ -186,21 +243,30 @@ class Client(Caller):
             only its first 5 matches.
         limit: Most items to return: 20 when left out and 200 at most, or up to 5000 ids. A page may hold fewer. Of a whole list: the most
             people to pay for, 25 to 10000, 1000 when left out.
+        total: So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of
+            `limit` items at most.
+        max_credits: With `total` or `until`: no further page is read once it would cost more than this, 50 when left out. What was read is
+            given, with a cursor to go on.
         cursor: From the previous answer: goes on after it.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         """
         given = {
-            "target": target, "network": network, "kind": kind, "query": query, "limit": limit, "cursor": cursor,
+            "target": target, "network": network, "kind": kind, "query": query, "limit": limit, "total": total, "max_credits":
+            max_credits, "cursor": cursor, "max_age_s": max_age_s,
         }
         return self._call("GET", "/v1/connections", given)
 
-    def get_relation(self, target: str, other: str, *, network: Network | None = None) -> GetRelationAnswer:
+    def get_relation(self, target: str, other: str, *, network: Network | None = None, max_age_s: int | None = None) -> GetRelationAnswer:
         """Whether one account follows another, and whether it is followed back. Only on X, Bluesky.
 
         target: A URL, or a @handle together with `network`.
         network: Needed only when `target` is not a URL.
         other: The second account: a URL, or a @handle on the same network. On X an account's number goes as x.com/i/user/<number>.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         """
-        return self._call("GET", "/v1/relation", {"target": target, "network": network, "other": other})
+        return self._call("GET", "/v1/relation", {"target": target, "network": network, "other": other, "max_age_s": max_age_s})
 
     def search(
         self,
@@ -213,16 +279,21 @@ class Client(Caller):
         until: str | None | date = None,
         language: str | None = None,
         media: Literal["text", "image", "video", "short", "live"] | None = None,
+        min_views: int | None = None,
         min_likes: int | None = None,
+        min_comments: int | None = None,
+        min_followers: int | None = None,
+        max_followers: int | None = None,
         author: str | None = None,
         community: str | None = None,
         no_replies: bool | None = None,
         region: str | None = None,
         location: str | None = None,
+        max_age_s: int | None = None,
         limit: int | None = None,
         cursor: str | None = None,
     ) -> SearchAnswer:
-        """Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, likes, author or community where the network can.
+        """Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can.
 
         query: Words, an "exact phrase", -word or a #hashtag. On X, Reddit, Bluesky and YouTube the network's own operators pass through,
             such as `from:name` on X or `subreddit:name` on Reddit.
@@ -234,7 +305,11 @@ class Client(Caller):
         until: Only what was made before this day or moment (UTC).
         language: Two-letter language code, such as en.
         media: Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube.
+        min_views: Posts with at least this many views. One whose views the network does not show is left out.
         min_likes: Posts with at least this many likes.
+        min_comments: Posts with at least this many comments.
+        min_followers: With `profiles` or `communities`: only those with at least this many followers, subscribers or members.
+        max_followers: With `profiles` or `communities`: only those with at most this many, such as 50000 for small channels.
         author: Only posts by this account, its handle or URL: what one person, company or channel said about `query`. Where the network
             cannot search one account, its posts are read newest first, some at a time, and those about `query` are given: `filters.reached`
             in the answer says how far back, the cursor goes on.
@@ -242,13 +317,16 @@ class Client(Caller):
         no_replies: Leave replies out.
         region: Two-letter country code, where the network applies it itself.
         location: A city or country, for LinkedIn jobs.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         limit: Most items to return. A page may hold fewer.
         cursor: From the previous answer: goes on after it.
         """
         given = {
             "query": query, "kind": kind, "sort": sort, "since": since, "until": until, "language": language, "media": media,
-            "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "region": region,
-            "location": location, "network": network, "limit": limit, "cursor": cursor,
+            "min_views": min_views, "min_likes": min_likes, "min_comments": min_comments, "min_followers": min_followers,
+            "max_followers": max_followers, "author": author, "community": community, "no_replies": no_replies, "region":
+            region, "location": location, "max_age_s": max_age_s, "network": network, "limit": limit, "cursor": cursor,
         }
         return self._call("GET", "/v1/search", given)
 
@@ -259,23 +337,38 @@ class Client(Caller):
         region: str | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        max_age_s: int | None = None,
     ) -> GetTrendingAnswer:
         """What a network shows as trending now.
 
         region: Two-letter country code, where offered.
         limit: Most items to return. A page may hold fewer.
         cursor: From the previous answer: goes on after it.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. The price is the same.
         """
-        return self._call("GET", "/v1/trending", {"network": network, "region": region, "limit": limit, "cursor": cursor})
+        given = {
+            "network": network, "region": region, "limit": limit, "cursor": cursor, "max_age_s": max_age_s,
+        }
+        return self._call("GET", "/v1/trending", given)
 
-    def get_transcript(self, target: str, *, network: Network | None = None, listen: bool | None = None) -> GetTranscriptAnswer:
+    def get_transcript(
+        self,
+        target: str,
+        *,
+        network: Network | None = None,
+        listen: bool | None = None,
+        max_credits: int | None = None,
+    ) -> GetTranscriptAnswer:
         """The words said in a post's video, with times: its captions, or else its speech recognised.
 
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
         listen: When a video has no captions, recognise its speech: 10 credits a started minute.
+        max_credits: Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the
+            video's length (`duration_s`).
         """
-        return self._call("GET", "/v1/transcript", {"target": target, "network": network, "listen": listen})
+        return self._call("GET", "/v1/transcript", {"target": target, "network": network, "listen": listen, "max_credits": max_credits})
 
     def get_video(
         self,
@@ -287,8 +380,10 @@ class Client(Caller):
         to_s: float | None = None,
         frames: int | None = None,
         describe: bool | None = None,
+        listen: bool | None = None,
+        max_credits: int | None = None,
     ) -> GetVideoAnswer:
-        """A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour, unless `describe` is on, whose price takes that in.
+        """A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour: stills cut after the file take none, but the file after stills takes it again, for stills come from a lighter copy. With `describe`, its price takes the length in.
 
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
@@ -299,20 +394,26 @@ class Client(Caller):
         frames: Exactly so many stills, spread evenly, in place of `every_s`. 0: none.
         describe: Have a model watch the whole video with its sound and tell it: a summary and, scene by scene, what is seen, the text on
             screen and the sound; its speech written down too when it has no captions. 25 credits a started minute, videos up to 60 minutes.
+        listen: When the video has no captions, recognise its speech: 10 credits a started minute, nothing when nobody speaks. `describe`
+            writes the speech down by itself.
+        max_credits: Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the
+            video's length (`duration_s`).
         """
         given = {
             "target": target, "network": network, "every_s": every_s, "from_s": from_s, "to_s": to_s, "frames": frames,
-            "describe": describe,
+            "describe": describe, "listen": listen, "max_credits": max_credits,
         }
         return self._call("GET", "/v1/video", given)
 
-    def get_media(self, target: str, *, network: Network | None = None) -> GetMediaAnswer:
-        """Copies of a post's images and videos, by links that work for an hour, until `expires_at`; then ask again. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour. So does each started 15 MB of Truth Social images after the first.
+    def get_media(self, target: str, *, network: Network | None = None, max_credits: int | None = None) -> GetMediaAnswer:
+        """Copies of a post's images and videos, by links that work for an hour, until `expires_at`; then ask again. Each started 15 MB of Truth Social images after the first adds 10 credits. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour: stills cut after the file take none, but the file after stills takes it again, for stills come from a lighter copy.
 
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
+        max_credits: Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the
+            video's length (`duration_s`).
         """
-        return self._call("GET", "/v1/media", {"target": target, "network": network})
+        return self._call("GET", "/v1/media", {"target": target, "network": network, "max_credits": max_credits})
 
     def get_capabilities(self) -> Capabilities:
         """Each network's operations: whether they work now, their price, and each `kind` and `sort` with its price and filters, as the sources in use take them. No key needed; free."""
@@ -328,7 +429,7 @@ class Client(Caller):
 
     def create_batch(
         self,
-        operation: Literal["get_profile", "get_post", "list_posts", "list_comments"],
+        operation: Literal["get_profile", "get_post", "list_posts", "list_comments", "get_transcript"],
         targets: list[str],
         *,
         network: Network | None = KEEP,
@@ -338,7 +439,7 @@ class Client(Caller):
     ) -> BatchAnswer:
         """One operation over up to 100 targets, read a few at a time while you do something else. Each target costs what its own call costs, and the whole no more than the quote in the answer. Refused, free, when the quote is over `max_credits` or your balance.
 
-        operation: What to do with each target.
+        operation: What to do with each target. `get_transcript` gives captions only, never recognised speech, so that the quote holds.
         targets: URLs, or @handles together with `network`.
         network: Needed only when a target is not a URL.
         options: The operation's own options, the same for every target.
@@ -351,9 +452,13 @@ class Client(Caller):
         }
         return self._call("POST", "/v1/batches", None, {k: v for k, v in given.items() if v is not KEEP}, keyed=True)
 
-    def list_batches(self) -> BatchesAnswer:
-        """Those that run and those that ended in the last 24 hours, newest first. Free."""
-        return self._call("GET", "/v1/batches")
+    def list_batches(self, *, limit: int | None = None, cursor: str | None = None) -> BatchesAnswer:
+        """Those that have not ended, then those that ended in the last 24 hours; newest first within each. Free.
+
+        limit: Most batches to return.
+        cursor: From the previous answer: goes on after it.
+        """
+        return self._call("GET", "/v1/batches", {"limit": limit, "cursor": cursor})
 
     def get_batch(self, batch_id: str) -> BatchAnswer:
         """How far it is and what it cost. Free."""
@@ -371,96 +476,283 @@ class Client(Caller):
         """What waits is not read and costs nothing; what was read stays, and what is being read ends."""
         return self._call("POST", f"/v1/batches/{_part(batch_id)}/stop")
 
-    def list_monitors(self) -> MonitorsAnswer:
-        """List monitors"""
-        return self._call("GET", "/v1/monitors")
+    def list_alerts(self) -> AlertsAnswer:
+        """List alerts"""
+        return self._call("GET", "/v1/alerts")
 
-    def create_monitor(
+    def create_alert(
         self,
         *,
-        target: str | None = KEEP,
-        query: str | None = KEEP,
-        network: Network | None = KEEP,
         name: str | None = KEEP,
+        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends"] | None = KEEP,
+        region: str | None = KEEP,
+        reach: Reach | None = KEEP,
+        look: bool | None = KEEP,
+        targets: list[str] | None = KEEP,
+        queries: list[str] | None = KEEP,
+        networks: list[Network] | None | list[str] = KEEP,
+        condition: str | None = KEEP,
+        breakout: float | None = KEEP,
+        write: str | None = KEEP,
+        transcript: bool | None = KEEP,
         every_minutes: int = KEEP,
-        interest: str | None = KEEP,
-        min_score: int | None = KEEP,
+        hour: int | None = KEEP,
+        timezone: str | None = KEEP,
         email: bool | None = KEEP,
+        telegram: bool | None = KEEP,
+        slack_url: str | None = KEEP,
+        discord_url: str | None = KEEP,
         webhook_url: str | None = KEEP,
         language: str | None = KEEP,
         media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
         min_likes: int | None = KEEP,
         author: str | None = KEEP,
         community: str | None = KEEP,
-        no_replies: bool = KEEP,
-    ) -> MonitorAnswer:
-        """Watch a profile, a community or a search
+        no_replies: bool | None = KEEP,
+        mute: list[str] | None = KEEP,
+    ) -> AlertAnswer:
+        """Watch accounts, posts, profiles, numbers, trends, or words in several networks, and be told of what matters.
 
-        target: A profile, channel or community: its URL, or a handle with `network`.
-        query: Instead of `target`: words to watch in a network's search.
-        every_minutes: Minutes between checks: 1440 is daily, 60 hourly.
-        interest: What matters to you, in your words. Each new post is then scored 0-100 with a reason.
-        min_score: Send only posts scored at least this, 60 at first when there is an `interest`. The rest stay in the feed.
-        email: Send new posts to the account's email. On, unless there is a `webhook_url`.
+        watch: What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words
+            (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
+            Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
+            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out.
+        region: With watch=trends: a country, such as PL.
+        reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
+            only posts that come to it, such as 100,000 views.
+        look: AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow
+            in it`. 2 credits more a post AI reads; the stills of a video cost what `get_video` does, for videos of up to 3 minutes, else
+            its cover is seen.
+        targets: Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the
+            links of posts, with watch=numbers either.
+        queries: Words to search for, each in every one of `networks`.
+        networks: Where to search for `queries`, or whose trends to watch.
+        condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
+            asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
+            reason.
+        breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
+            is a good start. For `targets`.
+        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.
+        transcript: Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then
+            written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is
+            listened to when it is no longer than 3 minutes.
+        every_minutes: Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each
+            check is paid, so half as often costs half as much. What one check finds comes in one message.
+        hour: The hour a daily or weekly alert comes at, in `timezone`.
+        timezone: Such as Europe/Warsaw.
+        email: Send to the account's email. On when no other way is given.
+        telegram: Send to the Telegram chat connected in the dashboard.
+        slack_url: A Slack incoming webhook: https://hooks.slack.com/services/...
+        discord_url: A Discord channel's webhook: https://discord.com/api/webhooks/...
         webhook_url: An https address that gets a signed POST for each event.
-        language: With `query`: only posts in this language.
-        media: With `query`: only posts with this.
-        min_likes: With `query`: only posts with at least this many likes when found.
-        author: With `query`: only posts by this account.
-        community: With `query`: only inside this subreddit, channel or group.
-        no_replies: With `query`: leave replies out.
+        language: With `queries`: only posts in this language.
+        media: Only posts with this.
+        min_likes: With `queries`: only posts with at least this many likes when found.
+        author: With `queries`: only posts by this account.
+        community: With `queries`: only inside this subreddit, channel or group.
+        no_replies: With `queries`: leave replies out.
+        mute: Handles whose posts never come, on any of its networks: neither sent, read by AI nor charged.
         """
         given = {
-            "target": target, "query": query, "network": network, "name": name, "every_minutes": every_minutes, "interest":
-            interest, "min_score": min_score, "email": email, "webhook_url": webhook_url, "language": language, "media": media,
-            "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies,
+            "name": name, "watch": watch, "region": region, "reach": reach, "look": look, "targets": targets, "queries":
+            queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
+            transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
+            telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
+            "media": media, "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "mute":
+            mute,
         }
-        return self._call("POST", "/v1/monitors", None, {k: v for k, v in given.items() if v is not KEEP})
+        return self._call("POST", "/v1/alerts", None, {k: v for k, v in given.items() if v is not KEEP})
 
-    def get_monitor(self, monitor_id: str) -> MonitorAnswer:
-        """Get a monitor"""
-        return self._call("GET", f"/v1/monitors/{_part(monitor_id)}")
-
-    def update_monitor(
+    def preview_alert(
         self,
-        monitor_id: str,
         *,
         name: str | None = KEEP,
-        every_minutes: int | None = KEEP,
-        interest: str | None = KEEP,
-        min_score: int | None = KEEP,
+        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends"] | None = KEEP,
+        region: str | None = KEEP,
+        reach: Reach | None = KEEP,
+        look: bool | None = KEEP,
+        targets: list[str] | None = KEEP,
+        queries: list[str] | None = KEEP,
+        networks: list[Network] | None | list[str] = KEEP,
+        condition: str | None = KEEP,
+        breakout: float | None = KEEP,
+        write: str | None = KEEP,
+        transcript: bool | None = KEEP,
+        every_minutes: int = KEEP,
+        hour: int | None = KEEP,
+        timezone: str | None = KEEP,
         email: bool | None = KEEP,
+        telegram: bool | None = KEEP,
+        slack_url: str | None = KEEP,
+        discord_url: str | None = KEEP,
         webhook_url: str | None = KEEP,
-        paused: bool | None = KEEP,
-    ) -> MonitorAnswer:
-        """Change, pause or resume a monitor
+        language: str | None = KEEP,
+        media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
+        min_likes: int | None = KEEP,
+        author: str | None = KEEP,
+        community: str | None = KEEP,
+        no_replies: bool | None = KEEP,
+        mute: list[str] | None = KEEP,
+    ) -> PreviewAnswer:
+        """What stands there now as this alert would treat it. Nothing is saved or sent. It costs one check, and 1 credit for each post AI reads, 10 at most, 3 where it sees the pictures.
 
-        every_minutes: Minutes between checks: 1440 is daily, 60 hourly.
-        interest: What matters to you, in your words. Each new post is then scored 0-100 with a reason.
-        min_score: Send only posts scored at least this, 60 at first when there is an `interest`. The rest stay in the feed.
+        watch: What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words
+            (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
+            Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
+            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out.
+        region: With watch=trends: a country, such as PL.
+        reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
+            only posts that come to it, such as 100,000 views.
+        look: AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow
+            in it`. 2 credits more a post AI reads; the stills of a video cost what `get_video` does, for videos of up to 3 minutes, else
+            its cover is seen.
+        targets: Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the
+            links of posts, with watch=numbers either.
+        queries: Words to search for, each in every one of `networks`.
+        networks: Where to search for `queries`, or whose trends to watch.
+        condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
+            asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
+            reason.
+        breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
+            is a good start. For `targets`.
+        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.
+        transcript: Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then
+            written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is
+            listened to when it is no longer than 3 minutes.
+        every_minutes: Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each
+            check is paid, so half as often costs half as much. What one check finds comes in one message.
+        hour: The hour a daily or weekly alert comes at, in `timezone`.
+        timezone: Such as Europe/Warsaw.
+        email: Send to the account's email. On when no other way is given.
+        telegram: Send to the Telegram chat connected in the dashboard.
+        slack_url: A Slack incoming webhook: https://hooks.slack.com/services/...
+        discord_url: A Discord channel's webhook: https://discord.com/api/webhooks/...
         webhook_url: An https address that gets a signed POST for each event.
+        language: With `queries`: only posts in this language.
+        media: Only posts with this.
+        min_likes: With `queries`: only posts with at least this many likes when found.
+        author: With `queries`: only posts by this account.
+        community: With `queries`: only inside this subreddit, channel or group.
+        no_replies: With `queries`: leave replies out.
+        mute: Handles whose posts never come, on any of its networks: neither sent, read by AI nor charged.
         """
         given = {
-            "name": name, "every_minutes": every_minutes, "interest": interest, "min_score": min_score, "email": email,
-            "webhook_url": webhook_url, "paused": paused,
+            "name": name, "watch": watch, "region": region, "reach": reach, "look": look, "targets": targets, "queries":
+            queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
+            transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
+            telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
+            "media": media, "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "mute":
+            mute,
         }
-        return self._call("PATCH", f"/v1/monitors/{_part(monitor_id)}", None, {k: v for k, v in given.items() if v is not KEEP})
-
-    def delete_monitor(self, monitor_id: str) -> None:
-        """Delete a monitor and its feed"""
-        return self._call("DELETE", f"/v1/monitors/{_part(monitor_id)}")
-
-    def test_monitor(self, monitor_id: str) -> TestAnswer:
-        """Send a sample to the webhook"""
-        return self._call("POST", f"/v1/monitors/{_part(monitor_id)}/test")
+        return self._call("POST", "/v1/alerts/preview", None, {k: v for k, v in given.items() if v is not KEEP})
 
     def list_events(
         self,
         *,
-        monitor_id: str | None = None,
-        min_score: int | None = None,
+        alert_id: str | None = None,
+        show: Literal["sent", "skipped", "all"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
     ) -> Events:
-        """What monitors found, newest first"""
-        return self._call("GET", "/v1/events", {"monitor_id": monitor_id, "min_score": min_score, "limit": limit, "cursor": cursor})
+        """What alerts found, newest first
+
+        show: `sent`: what was sent. `skipped`: what AI turned away, with the reason. `all`: both.
+        """
+        return self._call("GET", "/v1/alerts/events", {"alert_id": alert_id, "show": show, "limit": limit, "cursor": cursor})
+
+    def get_alert(self, alert_id: str) -> AlertAnswer:
+        """Get an alert"""
+        return self._call("GET", f"/v1/alerts/{_part(alert_id)}")
+
+    def update_alert(
+        self,
+        alert_id: str,
+        *,
+        name: str | None = KEEP,
+        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends"] | None = KEEP,
+        region: str | None = KEEP,
+        reach: Reach | None = KEEP,
+        look: bool | None = KEEP,
+        targets: list[str] | None = KEEP,
+        queries: list[str] | None = KEEP,
+        networks: list[Network] | None | list[str] = KEEP,
+        condition: str | None = KEEP,
+        breakout: float | None = KEEP,
+        write: str | None = KEEP,
+        transcript: bool | None = KEEP,
+        every_minutes: int | None = KEEP,
+        hour: int | None = KEEP,
+        timezone: str | None = KEEP,
+        email: bool | None = KEEP,
+        telegram: bool | None = KEEP,
+        slack_url: str | None = KEEP,
+        discord_url: str | None = KEEP,
+        webhook_url: str | None = KEEP,
+        language: str | None = KEEP,
+        media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
+        min_likes: int | None = KEEP,
+        author: str | None = KEEP,
+        community: str | None = KEEP,
+        no_replies: bool | None = KEEP,
+        mute: list[str] | None = KEEP,
+        paused: bool | None = KEEP,
+    ) -> AlertAnswer:
+        """Change, pause or resume an alert
+
+        watch: What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words
+            (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
+            Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
+            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out.
+        region: With watch=trends: a country, such as PL.
+        reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
+            only posts that come to it, such as 100,000 views.
+        look: AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow
+            in it`. 2 credits more a post AI reads; the stills of a video cost what `get_video` does, for videos of up to 3 minutes, else
+            its cover is seen.
+        targets: Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the
+            links of posts, with watch=numbers either.
+        queries: Words to search for, each in every one of `networks`.
+        networks: Where to search for `queries`, or whose trends to watch.
+        condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
+            asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
+            reason.
+        breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
+            is a good start. For `targets`.
+        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.
+        transcript: Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then
+            written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is
+            listened to when it is no longer than 3 minutes.
+        every_minutes: Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each
+            check is paid, so half as often costs half as much. What one check finds comes in one message.
+        hour: The hour a daily or weekly alert comes at, in `timezone`.
+        timezone: Such as Europe/Warsaw.
+        email: Send to the account's email. On when no other way is given.
+        telegram: Send to the Telegram chat connected in the dashboard.
+        slack_url: A Slack incoming webhook: https://hooks.slack.com/services/...
+        discord_url: A Discord channel's webhook: https://discord.com/api/webhooks/...
+        webhook_url: An https address that gets a signed POST for each event.
+        language: With `queries`: only posts in this language.
+        media: Only posts with this.
+        min_likes: With `queries`: only posts with at least this many likes when found.
+        author: With `queries`: only posts by this account.
+        community: With `queries`: only inside this subreddit, channel or group.
+        no_replies: With `queries`: leave replies out.
+        mute: Handles whose posts never come, on any of its networks: neither sent, read by AI nor charged.
+        """
+        given = {
+            "name": name, "watch": watch, "region": region, "reach": reach, "look": look, "targets": targets, "queries":
+            queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
+            transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
+            telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
+            "media": media, "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "mute":
+            mute, "paused": paused,
+        }
+        return self._call("PATCH", f"/v1/alerts/{_part(alert_id)}", None, {k: v for k, v in given.items() if v is not KEEP})
+
+    def delete_alert(self, alert_id: str) -> None:
+        """Delete an alert and its feed"""
+        return self._call("DELETE", f"/v1/alerts/{_part(alert_id)}")
+
+    def test_alert(self, alert_id: str) -> TestAnswer:
+        """Send a sample by each channel"""
+        return self._call("POST", f"/v1/alerts/{_part(alert_id)}/test")

@@ -14,11 +14,15 @@ from http.client import HTTPException
 from typing import Any
 from urllib import error, parse, request
 
-VERSION = "0.1.4"
+VERSION = "0.1.5"
 #: Another one: `api_url=` or SOCIALSCRAPER_API_URL.
 API_URL = "https://api.socialscraper.ai"
 TRIES = 5
-#: An option left as it is: a monitor's field given as None is cleared, one not given stays.
+#: Seconds between asks for a long call's answer, where its 202 does not say (its `Retry-After`).
+POLL = 5
+#: The longest pause one call takes before it asks again. A longer one the server asks for is the caller's to decide: the error says when.
+MOST_PAUSE = 30
+#: An option left as it is: an alert's field given as None is cleared, one not given stays.
 KEEP: Any = object()
 
 
@@ -26,10 +30,11 @@ class SocialScraperError(Exception):
     """A call that failed; failed calls are free. Decide by `code`: it never changes, while the message may."""
 
     def __init__(self, code: str, message: str, status: int = 0, retryable: bool = False, request_id: str | None = None,
-                 details: dict[str, Any] | None = None) -> None:
+                 details: dict[str, Any] | None = None, retry_after: float | None = None) -> None:
         super().__init__(f"{code}: {message}")
         self.code, self.message, self.status, self.retryable = code, message, status, retryable
-        self.request_id, self.details = request_id, details or {}
+        #: Seconds to wait before the same call is asked again, where the server said (`details.retry_after` or `Retry-After`).
+        self.request_id, self.details, self.retry_after = request_id, details or {}, retry_after
 
 
 class StillRunning(SocialScraperError):
@@ -59,8 +64,8 @@ class Caller:
     """What every call goes through. `Client` adds a method for each operation."""
 
     def __init__(self, api_key: str | None = None, *, api_url: str | None = None, timeout: float = 60, wait: float = 900) -> None:
-        """`timeout`: seconds one request may take. `wait`: seconds a long call is waited for before `StillRunning`, and the
-        longest pause taken before a busy one is tried again."""
+        """`timeout`: seconds one request may take. `wait`: seconds a long call is waited for before `StillRunning`. A busy call is tried
+        again after the pause the server asks for, up to `MOST_PAUSE` and within `wait`; a longer one raises at once, with `retry_after`."""
         self._key = api_key or os.environ.get("SOCIALSCRAPER_API_KEY", "")
         self._url = (api_url or os.environ.get("SOCIALSCRAPER_API_URL") or API_URL).rstrip("/").removesuffix("/v1")
         if not self._key:
@@ -70,21 +75,23 @@ class Caller:
         self.timeout, self.wait = timeout, wait
         self._opener = request.build_opener(_Stay)
 
-    def _send(self, method: str, path: str, headers: Mapping[str, str], body: bytes | None) -> tuple[int, dict[str, Any]]:
+    def _send(self, method: str, path: str, headers: Mapping[str, str], body: bytes | None) -> tuple[int, dict[str, Any], float | None]:
+        """The status, the JSON body and the seconds its `Retry-After` asks to wait (None where it says none, or a date)."""
         ask = request.Request(self._url + path, data=body, method=method, headers={
             "Authorization": f"Bearer {self._key}", "Accept": "application/json", "User-Agent": f"socialscraper-python/{VERSION}", **headers})
         try:
             with self._opener.open(ask, timeout=self.timeout) as answer:
-                status, raw = answer.status, answer.read()
+                status, raw, after = answer.status, answer.read(), answer.headers.get("Retry-After", "")
         except error.HTTPError as failed:
             with failed:
-                status, raw = failed.code, failed.read()
+                status, raw, after = failed.code, failed.read(), failed.headers.get("Retry-After", "")
         except (OSError, HTTPException) as lost:  # the line dropped, or nothing answered in time
-            return 0, {"error": {"code": "offline", "message": str(lost), "retryable": True}}
+            return 0, {"error": {"code": "offline", "message": str(lost), "retryable": True}}, None
+        said = int(after.strip()) if after.strip().isdigit() else None
         try:
-            return status, json.loads(raw) if raw else {}
+            return status, json.loads(raw) if raw else {}, said
         except ValueError:
-            return status, {"error": {"code": "unavailable", "message": f"The server answered {status} with no JSON.", "retryable": status >= 500}}
+            return status, {"error": {"code": "unavailable", "message": f"The server answered {status} with no JSON.", "retryable": status >= 500}}, said
 
     def _call(self, method: str, path: str, query: Mapping[str, Any] | None = None, body: Mapping[str, Any] | None = None,
               keyed: bool = False) -> Any:
@@ -96,7 +103,7 @@ class Caller:
         data = json.dumps(body, default=_text).encode() if body is not None else None
         at, tries, until, job = f"{path}?{asked}" if asked else path, 0, time.monotonic() + self.wait, None
         while True:
-            status, answer = self._send(method, at, headers, data)
+            status, answer, said = self._send(method, at, headers, data)
             failed = answer.get("error") if isinstance(answer, dict) else None
             if status == 202 or (failed and failed["code"] == "in_progress"):
                 if status == 202:
@@ -106,7 +113,8 @@ class Caller:
                     if job:
                         raise StillRunning(job)
                 else:
-                    time.sleep(3)
+                    # A job is asked for when its 202 says; the same request still going on under its key, soon. Never past `wait`.
+                    time.sleep(max(0, min((said if status == 202 and said else POLL), MOST_PAUSE, until - time.monotonic())))
                     continue
             if not failed and 200 <= status < 300:
                 return answer or None
@@ -114,11 +122,12 @@ class Caller:
             tries += 1
             # What changes something is sent again only when the API says it did not begin.
             again = failed.get("retryable") and (safe or failed["code"] == "rate_limited")
-            pause = (failed.get("details") or {}).get("retry_after") or 2 ** (tries - 1)
-            # A spent allowance may come back in weeks: a pause past `wait` is the caller's to decide.
-            if not again or tries >= TRIES or time.monotonic() + pause > until:
+            told = (failed.get("details") or {}).get("retry_after") or said
+            pause = told or 2 ** (tries - 1)
+            # A source down for a while, or an allowance spent for weeks: a pause that long is the caller's to decide, told when.
+            if not again or tries >= TRIES or pause > MOST_PAUSE or time.monotonic() + pause > until:
                 raise SocialScraperError(failed["code"], failed["message"], status, bool(failed.get("retryable")), failed.get("request_id"),
-                                         failed.get("details"))
+                                         failed.get("details"), told)
             time.sleep(pause)
 
     def pages(self, operation: str, *args: Any, **question: Any) -> Iterator[dict[str, Any]]:
