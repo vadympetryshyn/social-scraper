@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "social-scraper",
+  "version": "1.0.0",
+  "description": "Reads public posts, profiles, comments, search results and video transcripts from 17 social networks, and watches accounts for new posts, through Social Scraper's hosted MCP server.",
+  "author": { "name": "Social Scraper", "url": "https://socialscraper.ai" },
+  "homepage": "https://socialscraper.ai/docs/mcp",
+  "repository": "https://github.com/vadympetryshyn/social-scraper",
+  "license": "MIT",
+  "keywords": ["social media data", "x", "instagram", "tiktok", "youtube transcript", "reddit", "linkedin", "social listening", "mcp"],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "social-scraper": { "trust": "untrusted" }
+      }
+    }
+  }
+}
