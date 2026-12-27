@@ -25,6 +25,13 @@ In Claude Code, the skills and the MCP server together, with no key to set: `/pl
 
 Claude, ChatGPT and other assistants need no install: connect `https://api.socialscraper.ai/mcp` ([how](https://socialscraper.ai/docs/mcp?utm_source=github)).
 
+**Cline**: run these two. In the menu that opens choose Authorize OAuth, then social-scraper, and sign in in your browser.
+
+```bash
+cline mcp add social-scraper https://api.socialscraper.ai/mcp --transport http --yes
+cline mcp
+```
+
 ## Clients
 
 - [`python/`](python): the Python client, 3.9 or later: `pip install socialscraper-ai`.
