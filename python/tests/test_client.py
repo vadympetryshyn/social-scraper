@@ -116,6 +116,40 @@ class Calls(unittest.TestCase):
             self.client.get_video("u")
         self.assertEqual(e.exception.job_id, "j1")
 
+    def test_a_wait_that_fails_names_its_job_and_the_same_call_again_buys_nothing_twice(self):
+        """The job had begun, and is paid for when it ends; then the way to it answered 503 with a pause too long to take. The error
+        said nothing of the job, and the same call made again went out under a new key: a second paid one."""
+        seen = self.script((202, RUNNING), (503, failed("unavailable", True), {"Retry-After": "60"}), (200, {"data": "other"}),
+                           (200, {"data": "words"}), (200, {"data": "new"}))
+        with self.assertRaises(SocialScraperError) as e:
+            self.client.get_transcript("u")
+        self.assertEqual((e.exception.code, e.exception.retry_after, e.exception.job_id, e.exception.job_url),
+                         ("unavailable", 60, "j1", f"http://127.0.0.1:{self.server.server_port}/v1/jobs/j1"))
+        self.client.get_transcript("another")  # another question: a key of its own
+        self.assertEqual(self.client.get_transcript("u")["data"], "words")  # the same one: under the key it began with, the server gives that job
+        self.client.get_transcript("u")  # asked once more after its answer came: a new call
+        keys = [s["headers"].get("idempotency-key") for s in seen]
+        self.assertEqual((keys[3], keys[1]), (keys[0], None))
+        self.assertEqual(len({keys[0], keys[2], keys[4]}), 3)
+
+    def test_a_call_whose_end_is_not_known_keeps_its_key_and_a_refused_one_does_not(self):
+        seen = self.script(*[(503, failed("unavailable", True))] * 5, (404, failed("not_found")), (200, {"data": 1}))
+        with self.assertRaises(SocialScraperError) as e:
+            self.client.get_post("u")  # given up on after five tries: it may have begun
+        self.assertIsNone(e.exception.job_id)
+        with self.assertRaises(SocialScraperError):
+            self.client.get_post("u")  # the same key; now the server says no for good
+        self.client.get_post("u")
+        keys = [s["headers"]["idempotency-key"] for s in seen]
+        self.assertEqual((len(set(keys[:6])), keys[6] != keys[0]), (1, True))
+        self.client.wait = -1
+        self.script((202, RUNNING), (202, RUNNING))
+        for _ in range(2):  # too long to wait for, twice: the second asks for the same work, not for new
+            with self.assertRaises(StillRunning) as e:
+                self.client.get_video("u")
+            self.assertEqual((e.exception.job_id, e.exception.job_url), ("j1", f"http://127.0.0.1:{self.server.server_port}/v1/jobs/j1"))
+        self.assertEqual(seen[7]["headers"]["idempotency-key"], seen[8]["headers"]["idempotency-key"])
+
     def test_each_reads_no_page_past_the_last_item_needed(self):
         page = lambda items, cursor: (200, {"data": items, "page": {"cursor": cursor, "has_more": bool(cursor)}})  # noqa: E731
         seen = self.script(page([1, 2], "c1"), page([3, 4], "c2"), page([5], None))

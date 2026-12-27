@@ -125,7 +125,7 @@ class Client(Caller):
         target: str,
         *,
         network: Network | None = None,
-        kind: Literal["replies", "reposts", "reels", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts"] | None = None,
+        kind: Literal["replies", "reposts", "reels", "videos", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts"] | None = None,
         sort: Literal["new", "top", "hot"] | None = None,
         since: str | None | date = None,
         until: str | None | date = None,
@@ -140,11 +140,12 @@ class Client(Caller):
         target: A URL, or a @handle together with `network`.
         network: Needed only when `target` is not a URL.
         kind: Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of
-            others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `shorts`, `streams`: only a
-            YouTube channel's Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library.
-            `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was
-            written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or
-            LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received.
+            others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`,
+            `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now. `ads`: the ads a Facebook page
+            runs or ran, from the Ad Library. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an
+            outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's
+            too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the
+            post received.
         sort: `top` is for YouTube and Reddit communities, `hot` for Reddit communities.
         since: Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new.
         until: Only what was posted before this day or moment (UTC). Goes with sort=new. Newer pages are read on the way and paid, up to
@@ -644,7 +645,7 @@ class Client(Caller):
             "media": media, "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "mute":
             mute,
         }
-        return self._call("POST", "/v1/alerts/preview", None, {k: v for k, v in given.items() if v is not KEEP})
+        return self._call("POST", "/v1/alerts/preview", None, {k: v for k, v in given.items() if v is not KEEP}, keyed=True)
 
     def list_events(
         self,

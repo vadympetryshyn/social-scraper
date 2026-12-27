@@ -14,7 +14,7 @@ from http.client import HTTPException
 from typing import Any
 from urllib import error, parse, request
 
-VERSION = "0.1.5"
+VERSION = "0.1.6"
 #: Another one: `api_url=` or SOCIALSCRAPER_API_URL.
 API_URL = "https://api.socialscraper.ai"
 TRIES = 5
@@ -24,25 +24,30 @@ POLL = 5
 MOST_PAUSE = 30
 #: An option left as it is: an alert's field given as None is cleared, one not given stays.
 KEEP: Any = object()
+#: Calls whose end is not known that a client remembers the keys of, the newest.
+KEPT = 1000
 
 
 class SocialScraperError(Exception):
     """A call that failed; failed calls are free. Decide by `code`: it never changes, while the message may."""
 
     def __init__(self, code: str, message: str, status: int = 0, retryable: bool = False, request_id: str | None = None,
-                 details: dict[str, Any] | None = None, retry_after: float | None = None) -> None:
+                 details: dict[str, Any] | None = None, retry_after: float | None = None, job_id: str | None = None,
+                 job_url: str | None = None) -> None:
         super().__init__(f"{code}: {message}")
         self.code, self.message, self.status, self.retryable = code, message, status, retryable
         #: Seconds to wait before the same call is asked again, where the server said (`details.retry_after` or `Retry-After`).
         self.request_id, self.details, self.retry_after = request_id, details or {}, retry_after
+        #: Set when the call had begun as a job and what failed was the wait for its answer: the work goes on, and is paid for when it
+        #: ends. `client.get_job(job_id)` gives its answer, free, for a day; the same call made again on this client goes on with it too.
+        self.job_id, self.job_url = job_id, job_url
 
 
 class StillRunning(SocialScraperError):
     """The work took longer than `wait`. It goes on: `client.get_job(job_id)` gives its answer, free, for a day."""
 
-    def __init__(self, job_id: str) -> None:
-        super().__init__("still_running", f"The work goes on as job {job_id}: ask for it with get_job.", 202, True)
-        self.job_id = job_id
+    def __init__(self, job_id: str, job_url: str | None = None) -> None:
+        super().__init__("still_running", f"The work goes on as job {job_id}: ask for it with get_job.", 202, True, job_id=job_id, job_url=job_url)
 
 
 class _Stay(request.HTTPRedirectHandler):
@@ -74,6 +79,8 @@ class Caller:
             raise ValueError("Give `api_url`, or set SOCIALSCRAPER_API_URL.")
         self.timeout, self.wait = timeout, wait
         self._opener = request.build_opener(_Stay)
+        #: The very call (method, address, body) -> the key of one whose end is not known.
+        self._unsure: dict[str, str] = {}
 
     def _send(self, method: str, path: str, headers: Mapping[str, str], body: bytes | None) -> tuple[int, dict[str, Any], float | None]:
         """The status, the JSON body and the seconds its `Retry-After` asks to wait (None where it says none, or a date)."""
@@ -93,15 +100,26 @@ class Caller:
         except ValueError:
             return status, {"error": {"code": "unavailable", "message": f"The server answered {status} with no JSON.", "retryable": status >= 500}}, said
 
+    def _kept(self, call: str, key: str | None, failed: SocialScraperError) -> SocialScraperError:
+        """The error to raise. When the call may have begun, or goes on as a job, its key is kept for the same call made again: under it
+        the server answers with what was begun, so nothing is paid for twice. A final refusal keeps none."""
+        if key and failed.retryable:
+            self._unsure[call] = key
+            while len(self._unsure) > KEPT:
+                del self._unsure[next(iter(self._unsure))]
+        return failed
+
     def _call(self, method: str, path: str, query: Mapping[str, Any] | None = None, body: Mapping[str, Any] | None = None,
               keyed: bool = False) -> Any:
         """One call, tried again where that is safe. A read, and a change that is `keyed`, carries one idempotency key through its tries,
-        so it is done and paid for once."""
+        so it is done and paid for once; and through the same call made again, when this one ends with its outcome not known."""
         asked = parse.urlencode({k: _text(v) for k, v in (query or {}).items() if v is not None})
         safe = keyed or method == "GET"
-        headers = ({"Idempotency-Key": str(uuid.uuid4())} if safe else {}) | ({"Content-Type": "application/json"} if body is not None else {})
         data = json.dumps(body, default=_text).encode() if body is not None else None
         at, tries, until, job = f"{path}?{asked}" if asked else path, 0, time.monotonic() + self.wait, None
+        call = f"{method} {at} {data.decode() if data else ''}"
+        key = (self._unsure.pop(call, None) or str(uuid.uuid4())) if safe else None
+        headers = ({"Idempotency-Key": key} if key else {}) | ({"Content-Type": "application/json"} if body is not None else {})
         while True:
             status, answer, said = self._send(method, at, headers, data)
             failed = answer.get("error") if isinstance(answer, dict) else None
@@ -111,7 +129,7 @@ class Caller:
                     at, headers = f"/v1/jobs/{job}", {}
                 if time.monotonic() > until:
                     if job:
-                        raise StillRunning(job)
+                        raise self._kept(call, key, StillRunning(job, f"{self._url}/v1/jobs/{job}"))
                 else:
                     # A job is asked for when its 202 says; the same request still going on under its key, soon. Never past `wait`.
                     time.sleep(max(0, min((said if status == 202 and said else POLL), MOST_PAUSE, until - time.monotonic())))
@@ -126,8 +144,9 @@ class Caller:
             pause = told or 2 ** (tries - 1)
             # A source down for a while, or an allowance spent for weeks: a pause that long is the caller's to decide, told when.
             if not again or tries >= TRIES or pause > MOST_PAUSE or time.monotonic() + pause > until:
-                raise SocialScraperError(failed["code"], failed["message"], status, bool(failed.get("retryable")), failed.get("request_id"),
-                                         failed.get("details"), told)
+                raise self._kept(call, key, SocialScraperError(
+                    failed["code"], failed["message"], status, bool(failed.get("retryable")), failed.get("request_id"), failed.get("details"), told,
+                    job, job and f"{self._url}/v1/jobs/{job}"))
             time.sleep(pause)
 
     def pages(self, operation: str, *args: Any, **question: Any) -> Iterator[dict[str, Any]]:

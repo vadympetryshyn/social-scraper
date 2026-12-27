@@ -121,7 +121,7 @@ export interface BatchItemsAnswer {
 
 export interface BatchOptions {
   /** For `list_posts`. */
-  kind?: "replies" | "reposts" | "reels" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
+  kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
   /** For `list_posts` and `list_comments`. */
   sort?: "new" | "top" | "hot" | null;
   /** For `list_posts`: only what was posted from this day or moment (UTC) on. */
@@ -175,7 +175,7 @@ export interface Changed {
 }
 
 export interface Choice {
-  /** For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`, `reels`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole lists. */
+  /** For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`, `reels`, `videos`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole lists. */
   kind: string | null;
   sort: string[];
   /** What one call of this choice costs; of a whole list, the least. */
@@ -805,8 +805,8 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `shorts`, `streams`: only a YouTube channel's Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
-    kind?: "replies" | "reposts" | "reels" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
+    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`, `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
+    kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
     /** `top` is for YouTube and Reddit communities, `hot` for Reddit communities. */
     sort?: "new" | "top" | "hot";
     /** Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new. */

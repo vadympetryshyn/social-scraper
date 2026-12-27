@@ -98,7 +98,8 @@ export const calls = {
   "previewAlert": {
     "method": "POST",
     "path": "/v1/alerts/preview",
-    "body": true
+    "body": true,
+    "keyed": true
   },
   "listEvents": {
     "method": "GET",

@@ -71,6 +71,33 @@ test('a long call is waited for, and names its job when it takes too long', asyn
   script = [running];
   await assert.rejects(client.getVideo({ target: 'u' }), (e) => e instanceof StillRunning && e.jobId === 'j1');
 });
+// The job had begun, and is paid for when it ends; then the way to it answered 503 with a pause too long to take. The error said nothing
+// of the job, and the same call made again went out under a new key: a second paid one.
+test('a wait that fails names its job, and the same call again buys nothing twice', async () => {
+  const job = `http://127.0.0.1:${server.address().port}/v1/jobs/j1`;
+  script = [running, [503, failed('unavailable', true), { 'retry-after': '60' }], [200, { data: 'other' }], [200, { data: 'words' }], [200, { data: 'new' }]];
+  await assert.rejects(client.getTranscript({ target: 'u' }), (e) => e.code === 'unavailable' && e.retryAfter === 60 && e.jobId === 'j1' && e.jobUrl === job);
+  await client.getTranscript({ target: 'another' }); // another question: a key of its own
+  assert.equal((await client.getTranscript({ target: 'u' })).data, 'words'); // the same one: under the key it began with, the server gives that job
+  await client.getTranscript({ target: 'u' }); // asked once more after its answer came: a new call
+  const keys = seen.map((s) => s.headers['idempotency-key']);
+  assert.deepEqual([keys[3], keys[1]], [keys[0], undefined]);
+  assert.equal(new Set([keys[0], keys[2], keys[4]]).size, 3);
+});
+test('a call whose end is not known keeps its key, and a refused one does not', async () => {
+  script = [...Array(5).fill([503, failed('unavailable', true)]), [404, failed('not_found')], [200, { data: 1 }]];
+  await assert.rejects(client.getPost({ target: 'u' }), (e) => e.jobId === null); // given up on after five tries: it may have begun
+  await assert.rejects(client.getPost({ target: 'u' }), { code: 'not_found' }); // the same key; now the server says no for good
+  await client.getPost({ target: 'u' });
+  const keys = seen.map((s) => s.headers['idempotency-key']);
+  assert.deepEqual([new Set(keys.slice(0, 6)).size, keys[6] !== keys[0]], [1, true]);
+  client.wait = -1;
+  script = [running, running];
+  for (let n = 0; n < 2; n++) { // too long to wait for, twice: the second asks for the same work, not for new
+    await assert.rejects(client.getVideo({ target: 'u' }), (e) => e instanceof StillRunning && e.jobId === 'j1' && e.jobUrl.endsWith('/v1/jobs/j1'));
+  }
+  assert.equal(seen[7].headers['idempotency-key'], seen[8].headers['idempotency-key']);
+});
 test('each reads no page past the last item needed', async () => {
   script = [page([1, 2], 'c1'), page([3, 4], 'c2'), page([5], null)];
   assert.deepEqual(await Array.fromAsync(client.each('listPosts', { target: 'u', limit: 2 }, { most: 4 })), [1, 2, 3, 4]);

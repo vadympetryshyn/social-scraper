@@ -141,7 +141,7 @@ class BatchItemsAnswer(TypedDict):
 
 class BatchOptions(TypedDict, total=False):
     #: For `list_posts`.
-    kind: Literal["replies", "reposts", "reels", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts"] | None
+    kind: Literal["replies", "reposts", "reels", "videos", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts"] | None
     #: For `list_posts` and `list_comments`.
     sort: Literal["new", "top", "hot"] | None
     #: For `list_posts`: only what was posted from this day or moment (UTC) on.
@@ -196,8 +196,8 @@ class Changed(TypedDict):
 
 class Choice(TypedDict):
     #: For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`,
-    #: `reels`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole
-    #: lists.
+    #: `reels`, `videos`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and
+    #: the whole lists.
     kind: str | None
     sort: list[str]
     #: What one call of this choice costs; of a whole list, the least.

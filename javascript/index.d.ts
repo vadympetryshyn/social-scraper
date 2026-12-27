@@ -6,9 +6,11 @@ export class SocialScraperError extends Error {
   code: string; status: number; retryable: boolean; requestId: string | null; details: Record<string, unknown>;
   /** Seconds to wait before the same call is asked again, where the server said (`details.retry_after` or `Retry-After`). */
   retryAfter: number | null;
+  /** Set when the call had begun as a job and what failed was the wait for its answer: the work goes on, and is paid for when it ends. `client.getJob({ job_id })` gives its answer, free, for a day; the same call made again on this client goes on with it too. */
+  jobId: string | null; jobUrl: string | null;
 }
 /** The work took longer than `wait`. It goes on: `client.getJob({ job_id })` gives its answer, free, for a day. */
-export class StillRunning extends SocialScraperError { jobId: string }
+export class StillRunning extends SocialScraperError { jobId: string; jobUrl: string }
 
 type Listed = { [K in keyof Calls]: Awaited<ReturnType<Calls[K]>> extends { data: (infer _)[]; page: { cursor: string | null } | null } ? K : never }[keyof Calls];
 type Question<K extends keyof Calls> = NonNullable<Parameters<Calls[K]>[0]>;
