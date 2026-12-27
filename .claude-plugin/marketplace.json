@@ -1,6 +1,6 @@
 {
   "name": "social-scraper",
-  "description": "Social Scraper for Claude Code: its MCP server and its agent skill",
+  "description": "Social Scraper for Claude Code: its MCP server and six agent skills",
   "owner": { "name": "Social Scraper", "email": "support@socialscraper.ai" },
   "plugins": [
     {

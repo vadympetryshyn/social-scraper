@@ -1,12 +1,34 @@
-# Social Scraper clients
+# Social Scraper: agent skills and clients
 
-Public social media from 17 networks in one shape: profiles, posts, comments, search, transcripts and video. What you need to call [Social Scraper](https://socialscraper.ai) from code or from an AI agent.
+Your AI agent reads public social media: posts, comments, profiles, search, ads and the words of a video, from 17 networks in one shape. Skills for Claude Code, Codex, Cursor and others, and Python and JavaScript clients for [Social Scraper](https://socialscraper.ai/?utm_source=github).
 
-- [`python/`](python): the Python client, 3.9 or later.
-- [`javascript/`](javascript): the JavaScript client, typed, Node 20 or later.
-- [`skill/social-scraper/`](skill/social-scraper): a skill that teaches an agent such as Claude Code or Codex to call the API: `npx skills add vadympetryshyn/social-scraper`.
-- In Claude Code, the skill and the MCP server together: `/plugin install social-scraper --marketplace vadympetryshyn/social-scraper`.
-- The MCP server for Claude, ChatGPT and other assistants needs no install: `https://api.socialscraper.ai/mcp` ([how to connect](https://socialscraper.ai/docs/mcp)).
+## Skills
+
+```bash
+npx skills add vadympetryshyn/social-scraper
+```
+
+Then set a key: `export SOCIALSCRAPER_API_KEY=ssk_...`. [A new account](https://socialscraper.ai/signup?utm_source=github) gets 100 credits, no card. After that 1,000 credits are $1, and a failed or empty call is free.
+
+| Skill | Ask your agent | What one real run took |
+|---|---|---|
+| [`video-notes`](skill/video-notes) | "I have no time to watch this. What are the main points?" | 7-minute YouTube video, notes with times: 8 credits |
+| [`comment-insights`](skill/comment-insights) | "What do people complain about and ask under this video?" | 100 comments and six discussions: about 50 credits |
+| [`competitor-watch`](skill/competitor-watch) | "What did these three post in two weeks, and what worked best?" | 3 companies on X and Instagram: 51 credits |
+| [`brand-mentions`](skill/brand-mentions) | "What did people say about us lately? Anything to answer?" | Six networks, two weeks: about 36 credits |
+| [`facebook-ads-teardown`](skill/facebook-ads-teardown) | "Tear down the Facebook ads this company runs." | 94 ads sorted into 21 ideas: about 35 credits |
+| [`social-scraper`](skill/social-scraper) | "Read this post / account / subreddit for me." | Most calls: 2 to 10 credits |
+
+Runs of 27 December 2026 with Claude Code. Yours depend on how much is read. One skill only: add `--skill video-notes`.
+
+In Claude Code, the skills and the MCP server together, with no key to set: `/plugin install social-scraper --marketplace vadympetryshyn/social-scraper`.
+
+Claude, ChatGPT and other assistants need no install: connect `https://api.socialscraper.ai/mcp` ([how](https://socialscraper.ai/docs/mcp?utm_source=github)).
+
+## Clients
+
+- [`python/`](python): the Python client, 3.9 or later: `pip install socialscraper-ai`.
+- [`javascript/`](javascript): the JavaScript client, typed, Node 20 or later: `npm install social-scraper`.
 
 [Get a key](https://socialscraper.ai/dashboard/keys) · [API reference](https://socialscraper.ai/docs/api) · [Prices](https://socialscraper.ai/pricing) · support@socialscraper.ai
 

@@ -11,13 +11,13 @@ One REST API reads 17 networks in one shape. It reads public data only: it posts
 
 ## Before the first call
 
-- `SOCIALSCRAPER_API_KEY` holds a key (`ssk_...`) and `SOCIALSCRAPER_API_URL` the API's address, `https://api.socialscraper.ai`. The key is missing: ask the person to set it. Never print the key, put it in a file or send it anywhere else.
+- `SOCIALSCRAPER_API_KEY` holds a key (`ssk_...`). The key is missing: ask the person to make one at https://socialscraper.ai/signup?utm_source=skills (100 credits free, no card) and to set it. Never print the key, put it in a file or send it anywhere else.
 - Calls cost credits, most of them 2 to 10, by network. An empty or failed answer is free. `GET /v1/usage` (free) says how many are left.
 
 ## A call
 
 ```bash
-curl -sG "$SOCIALSCRAPER_API_URL/v1/posts" -H "Authorization: Bearer $SOCIALSCRAPER_API_KEY" \
+curl -sG https://api.socialscraper.ai/v1/posts -H "Authorization: Bearer $SOCIALSCRAPER_API_KEY" \
   --data-urlencode "target=https://bsky.app/profile/bsky.app" -d limit=5
 ```
 
@@ -55,7 +55,7 @@ What each network offers, in which `kind` and `sort`, and for how many credits: 
 
 - `null` means not known, never 0. `meta.missing` says which field and why: say so rather than guess.
 - The next page: the same call with `cursor` set to `page.cursor`, while `page.has_more`. Each page is a call and costs as one, so read only as many as the question needs, and name the price first when it is over 50 credits.
-- Status 202 with `job`: it takes longer than 40 seconds. Ask `$SOCIALSCRAPER_API_URL` + `job.url` every 5 seconds; that is free.
+- Status 202 with `job`: it takes longer than 40 seconds. Ask `https://api.socialscraper.ai` + `job.url` every 5 seconds; that is free.
 - `error.code` decides what to do. `retryable` is true: wait `error.details.retry_after` seconds, or 2, and ask again, three times at most; when it is over a minute, do not wait: say when it can be asked again. Otherwise do what the message says; the same call would fail again.
 
 ## Manners
