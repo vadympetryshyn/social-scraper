@@ -8,7 +8,7 @@
   "repository": "https://github.com/vadympetryshyn/social-scraper",
   "license": "MIT",
   "keywords": ["social media data", "mcp", "x", "instagram", "tiktok", "youtube transcript", "reddit", "linkedin", "social listening"],
-  "skills": "./skill/",
+  "skills": "./skills/",
   "mcpServers": {
     "social-scraper": { "type": "http", "url": "https://api.socialscraper.ai/mcp" }
   }

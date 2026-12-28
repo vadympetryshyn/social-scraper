@@ -43,8 +43,9 @@ class Client(Caller):
     ) -> ManyAnswer:
         """One search on several networks at once, each answered, priced and paged on its own. 20 seconds at most: a network not done by then is `pending`.
 
-        query: Words, an "exact phrase", -word or a #hashtag. On X, Reddit, Bluesky and YouTube the network's own operators pass through,
-            such as `from:name` on X or `subreddit:name` on Reddit.
+        query: Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some
+            of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube
+            the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit.
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
             (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
             subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new.
@@ -296,8 +297,9 @@ class Client(Caller):
     ) -> SearchAnswer:
         """Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can.
 
-        query: Words, an "exact phrase", -word or a #hashtag. On X, Reddit, Bluesky and YouTube the network's own operators pass through,
-            such as `from:name` on X or `subreddit:name` on Reddit.
+        query: Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some
+            of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube
+            the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit.
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
             (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
             subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new.

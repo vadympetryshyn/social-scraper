@@ -1,0 +1,12 @@
+{
+  "name": "social-scraper",
+  "version": "0.1.7",
+  "description": "Reads public posts, profiles, comments, search results and video transcripts from 17 social networks (X, Instagram, TikTok, YouTube, Reddit, LinkedIn and more), and watches accounts for new posts. An MCP server and six skills: video notes, comment insights, competitor watch, brand mentions, Facebook ads.",
+  "mcpServers": {
+    "social-scraper": {
+      "httpUrl": "https://api.socialscraper.ai/mcp",
+      "description": "Public data from 17 social networks. Sign in once with /mcp auth social-scraper."
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}

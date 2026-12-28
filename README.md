@@ -12,16 +12,22 @@ Then set a key: `export SOCIALSCRAPER_API_KEY=ssk_...`. [A new account](https://
 
 | Skill | Ask your agent | What one real run took |
 |---|---|---|
-| [`video-notes`](skill/video-notes) | "I have no time to watch this. What are the main points?" | 7-minute YouTube video, notes with times: 8 credits |
-| [`comment-insights`](skill/comment-insights) | "What do people complain about and ask under this video?" | 100 comments and six discussions: about 50 credits |
-| [`competitor-watch`](skill/competitor-watch) | "What did these three post in two weeks, and what worked best?" | 3 companies on X and Instagram: 51 credits |
-| [`brand-mentions`](skill/brand-mentions) | "What did people say about us lately? Anything to answer?" | Six networks, two weeks: about 36 credits |
-| [`facebook-ads-teardown`](skill/facebook-ads-teardown) | "Tear down the Facebook ads this company runs." | 94 ads sorted into 21 ideas: about 35 credits |
-| [`social-scraper`](skill/social-scraper) | "Read this post / account / subreddit for me." | Most calls: 2 to 10 credits |
+| [`video-notes`](skills/video-notes) | "I have no time to watch this. What are the main points?" | 7-minute YouTube video, notes with times: 8 credits |
+| [`comment-insights`](skills/comment-insights) | "What do people complain about and ask under this video?" | 100 comments and six discussions: about 50 credits |
+| [`competitor-watch`](skills/competitor-watch) | "What did these three post in two weeks, and what worked best?" | 3 companies on X and Instagram: 51 credits |
+| [`brand-mentions`](skills/brand-mentions) | "What did people say about us lately? Anything to answer?" | Six networks, two weeks: about 36 credits |
+| [`facebook-ads-teardown`](skills/facebook-ads-teardown) | "Tear down the Facebook ads this company runs." | 94 ads sorted into 21 ideas: about 35 credits |
+| [`social-scraper`](skills/social-scraper) | "Read this post / account / subreddit for me." | Most calls: 2 to 10 credits |
 
 Runs of 27 December 2026 with Claude Code. Yours depend on how much is read. One skill only: add `--skill video-notes`.
 
 In Claude Code, the skills and the MCP server together, with no key to set: `/plugin install social-scraper --marketplace vadympetryshyn/social-scraper`.
+
+**Gemini CLI**, the skills and the MCP server together, with no key to set. Install, start `gemini`, then sign in once with `/mcp auth social-scraper`. Gemini CLI itself runs on a paid Gemini API key or an Enterprise licence:
+
+```bash
+gemini extensions install https://github.com/vadympetryshyn/social-scraper
+```
 
 Claude, ChatGPT and other assistants need no install: connect `https://api.socialscraper.ai/mcp` ([how](https://socialscraper.ai/docs/mcp?utm_source=github)).
 
