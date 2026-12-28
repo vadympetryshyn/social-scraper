@@ -15,14 +15,19 @@ metadata:
 
 One REST API reads 17 networks in one shape. It reads public data only: it posts nothing and needs no account on any network.
 
-**The Social Scraper MCP tools (`get_profile`, `list_posts`, `search` ...) are connected? Use them by the next section and skip the rest of this page.** Neither the tools nor a key is there: say that Social Scraper has to be connected first (https://socialscraper.ai/connect) and stop. Do not answer from memory or a web search instead.
+Two ways to call it, either is enough:
 
-## With the MCP tools: which one, and what it saves
+- **The Social Scraper MCP tools (`get_profile`, `list_posts`, `search` ...) are there**: use them by the next section and skip the rest of this page.
+- **They are not, and a shell is**: look for a key first, `[ -n "$SOCIALSCRAPER_API_KEY" ] && echo set`. It is set: call the REST API with `curl`, from "Before the first call" on. The advice of the next section holds there too: the parameters have the same names.
+
+Only when there is neither, say that Social Scraper has to be connected (https://socialscraper.ai/connect) or a key made, and stop. Do not answer from memory or a web search instead.
+
+## Which call, and what it saves
 
 - **What an account posted lately**: `list_posts` with `since`. Several accounts: one `read_many`.
 - **New ads of a Facebook page**: `list_posts` with `kind=ads`, `since` and the page's address, one call of 5 credits. Not `search` with `kind=ads`: that goes by words, over every advertiser, and misses the page's own. Not the whole list without `since`: a large advertiser has hundreds.
 - **What people say about a name or a subject**: one `search` with `networks` and `since`. Read what came before you search again; two or three wordings are enough for a daily check. Each network with a find is paid.
-- **Creators on a subject, of a size**: `search` with `kind=profiles`, `min_followers`, `max_followers`. Then read the posts of the few that fit, by one `read_many`, not of every one.
+- **Creators on a subject, of a size**: `search` with `kind=posts` and `since` a month ago, in two or three wordings: whoever wrote these posts is active and on the subject. Then their sizes by one `read_many` of `get_profile`, and the posts of the few that fit by another. `kind=profiles` goes by the name of the account: good for finding one you know of, poor for a subject.
 - **A video**: `get_transcript` when its words are enough, `get_video` when the picture matters.
 - **To be told of what comes later**: `create_alert` checks on its own, day and night, with no run of yours. Make one only on the person's yes.
 

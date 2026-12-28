@@ -128,7 +128,7 @@ export interface BatchItemsAnswer {
 
 export interface BatchOptions {
   /** For `list_posts`. */
-  kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
+  kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | "community_posts" | "media" | "highlights" | "stories" | "tagged" | null;
   /** For `list_posts` and `list_comments`. */
   sort?: "new" | "top" | "hot" | null;
   /** For `list_posts`: only what was posted from this day or moment (UTC) on. */
@@ -182,7 +182,7 @@ export interface Changed {
 }
 
 export interface Choice {
-  /** For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`, `reels`, `videos`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole lists. For trends: the network's lists. */
+  /** For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`, `reels`, `videos`, `shorts`, `streams`, `community_posts`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole lists. For trends: the network's lists. */
   kind: string | null;
   sort: string[];
   /** What one call of this choice costs; of a whole list, the least. */
@@ -755,7 +755,7 @@ export interface Video {
 export interface Calls {
   /** One search on several networks at once, each answered, priced and paged on its own. 20 seconds at most: a network not done by then is `pending`. */
   searchMany(question: {
-    /** Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit. */
+    /** Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit. */
     query: string;
     /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years. */
     kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
@@ -779,7 +779,7 @@ export interface Calls {
     min_followers?: number | null;
     /** With `profiles` or `communities`: only those with at most this many, such as 50000 for small channels. */
     max_followers?: number | null;
-    /** Only posts by this account, its handle or URL: what one person, company or channel said about `query`. Where the network cannot search one account, its posts are read newest first, some at a time, and those about `query` are given: `filters.reached` in the answer says how far back, the cursor goes on. */
+    /** Only posts by this account, its handle or URL: what one person, company or channel said about `query`. Where the network cannot search one account, its posts are read newest first, some at a time, and those about `query` are given: `filters.reached` in the answer says how far back, the cursor goes on. With `jobs` on LinkedIn: one company's open jobs. */
     author?: string | null;
     /** Only inside this subreddit, channel or group: its name or URL. */
     community?: string | null;
@@ -809,9 +809,9 @@ export interface Calls {
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetProfileAnswer>;
-  /** Up to 100 accounts of one network in one call: whether each is live, protected, suspended or gone, and its profile. One the network said nothing about is left out of the answer. Only on X, Bluesky. */
+  /** Up to 100 accounts of one network in one call: whether each is live, protected, suspended or gone, and its profile. One the network said nothing about is left out of the answer. Only on X, Bluesky, Mastodon, Twitch. */
   getProfiles(question: {
-    /** Up to 100 accounts of one network, separated by commas. On X each by its number, `44196397` or x.com/i/user/44196397; on Bluesky by did or handle. */
+    /** Up to 100 accounts of one network, separated by commas. On X each by its number, `44196397` or x.com/i/user/44196397; on Bluesky by did or handle; on Mastodon as name@server; on Twitch by login. */
     targets: string[];
     network: Network;
     /** `activity`, on Bluesky: also when each last posted, answered or reposted, as the profile's `extra.last_active_at`; null there: it never has. */
@@ -825,9 +825,9 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`, `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library; for its new ones, those started since a day, give `since`. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
-    kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
-    /** `top` is for YouTube and Reddit communities, `hot` for Reddit communities. */
+    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky, Reddit, Mastodon, Hacker News and Truth Social. `reposts`: the videos of others a TikTok account passed on; on Threads and Bluesky, the posts of others an account reposted, each with the original. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`, `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now; on Twitch a channel's highlights and uploads, its clips, or its past broadcasts, sort=top the most watched first; `videos` too: a Truth Social or Bluesky account's posts with a video. `community_posts`: a YouTube channel's posts of its Posts tab: text, images, polls, a shared video. `media`, `highlights`: an X account's Media tab (its posts with images or videos) and its Highlights tab; on Instagram `highlights` is every story an account keeps in its highlights, `stories` its stories of the last 24 hours, `tagged` the posts others tagged it in. `ads`: the ads a Facebook page runs or ran, from the Ad Library; for its new ones, those started since a day, give `since`. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
+    kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | "community_posts" | "media" | "highlights" | "stories" | "tagged" | null;
+    /** `top` is for YouTube channels, Twitch, X communities, Reddit communities and Hacker News's lists (news.ycombinator.com/ask, /show, /best…: the site's own order), `hot` for Reddit communities. */
     sort?: "new" | "top" | "hot";
     /** Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new. */
     since?: string | null | Date;
@@ -861,9 +861,9 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X and Pinterest, whose lists give only how many there are. */
+    /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, whose lists give only how many there are; on Bluesky, those its list leaves out, past ten levels or 200 answers. */
     parent?: string | null;
-    /** `new` is not offered on TikTok, Threads, Pinterest, Twitch. */
+    /** `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat. */
     sort?: "top" | "new";
     /** Most items to return. A page may hold fewer. */
     limit?: number;
@@ -882,8 +882,8 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads, paid by the person received. Threads gives its lists only so, and slowly: the answer may take an hour. */
-    kind?: "followers" | "following" | "follower_ids" | "following_ids" | "all_followers" | "all_following";
+    /** `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads, paid by the person received. Threads gives its lists only so, and slowly: the answer may take an hour. `likers` and `reposters`: the people who liked a post, or passed it on, with `target` the post's link: both on Bluesky and Mastodon, `reposters` on X (X shows its likes to no one). */
+    kind?: "followers" | "following" | "follower_ids" | "following_ids" | "all_followers" | "all_following" | "likers" | "reposters";
     /** Only the people of the list whose handle or name matches. Only on Instagram, which searches the followers of an account of up to about 10,000 and refuses a larger one free of charge; the people an account follows are always searched. A search may give only its first 5 matches. */
     query?: string | null;
     /** Most items to return: 20 when left out and 200 at most, or up to 5000 ids. A page may hold fewer. Of a whole list: the most people to pay for, 25 to 10000, 1000 when left out. */
@@ -910,7 +910,7 @@ export interface Calls {
   }): Promise<GetRelationAnswer>;
   /** Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can. */
   search(question: {
-    /** Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit. */
+    /** Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit. */
     query: string;
     /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years. */
     kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
@@ -934,7 +934,7 @@ export interface Calls {
     min_followers?: number | null;
     /** With `profiles` or `communities`: only those with at most this many, such as 50000 for small channels. */
     max_followers?: number | null;
-    /** Only posts by this account, its handle or URL: what one person, company or channel said about `query`. Where the network cannot search one account, its posts are read newest first, some at a time, and those about `query` are given: `filters.reached` in the answer says how far back, the cursor goes on. */
+    /** Only posts by this account, its handle or URL: what one person, company or channel said about `query`. Where the network cannot search one account, its posts are read newest first, some at a time, and those about `query` are given: `filters.reached` in the answer says how far back, the cursor goes on. With `jobs` on LinkedIn: one company's open jobs. */
     author?: string | null;
     /** Only inside this subreddit, channel or group: its name or URL. */
     community?: string | null;
