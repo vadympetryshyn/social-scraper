@@ -1,5 +1,7 @@
 # Social Scraper: agent skills and clients
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-vadympetryshyn-social-scraper-80d1d637/badge.svg)](https://www.tensorblock.co/mcp/servers/github-vadympetryshyn-social-scraper-80d1d637)
+
 Your AI agent reads public social media: posts, comments, profiles, search, ads and the words of a video, from 17 networks in one shape. Skills for Claude Code, Codex, Cursor and others, and Python and JavaScript clients for [Social Scraper](https://socialscraper.ai/?utm_source=github).
 
 ## Skills
