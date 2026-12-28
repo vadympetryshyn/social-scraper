@@ -29,6 +29,16 @@ In Claude Code, the skills and the MCP server together, with no key to set: `/pl
 gemini extensions install https://github.com/vadympetryshyn/social-scraper
 ```
 
+**Grok Build**, the skills and the MCP server together: install, start `grok`, type `/mcps`, move to social-scraper and press `i` to sign in.
+
+```bash
+grok plugin install vadympetryshyn/social-scraper --trust
+```
+
+**OpenClaw**: the same skills are on [ClawHub](https://clawhub.ai/vadympetryshyn): `openclaw skills install @vadympetryshyn/social-scraper`. The MCP server beside them: [how](https://socialscraper.ai/connect/openclaw?utm_source=github).
+
+**Grok Bot**: [connect Social Scraper](https://socialscraper.ai/connect/grok-bot?utm_source=github), then add a ready bot: [Rival Ads Digest](https://x.ai/bot/HZXhbfbKlLR7lxbA-qOiz), [Viral Video Watch](https://x.ai/bot/x1106W84DY9aggel8l_kr), [Brand Mention Watch](https://x.ai/bot/dkoR8eV-drHxkl_dA8-IO), [Reddit Buyer Watch](https://x.ai/bot/_t1CRNQi3pM5T8MsMrNXu) or [Creator Finder](https://x.ai/bot/EopS46ckPFxfFsij1uC7b).
+
 Claude, ChatGPT and other assistants need no install: connect `https://api.socialscraper.ai/mcp` ([how](https://socialscraper.ai/docs/mcp?utm_source=github)).
 
 **Cline**: run these two. In the menu that opens choose Authorize OAuth, then social-scraper, and sign in in your browser.
