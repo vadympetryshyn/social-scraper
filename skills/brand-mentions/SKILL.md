@@ -26,8 +26,8 @@ The answer is `results.<network>`, each with its own `status`, `credits`, `data`
 
 1. Choose the words. A name of two words goes in quotes. A name that is also a common word (Notion, Linear, Arc) needs a second word: the domain, the @handle, or what it does. Add a common misspelling as a second search.
 2. Search six networks over the period asked, a week when none was. Six networks cost about 25 credits, and one that finds nothing is free.
-3. Look into the discussions too: `kind=comments` on Reddit (5 credits) and Hacker News (3). Much of what matters is said under a post about something else.
-4. Too few? Widen the period before you add networks. Instagram, TikTok and Facebook can be added (5 to 6 credits each); Instagram's search goes through an outside index, so the newest posts may be missing.
+3. Look into the discussions too: `kind=comments` on Reddit (4 credits) and Hacker News (3). Much of what matters is said under a post about something else.
+4. Too few? Widen the period before you add networks. Instagram, TikTok and Facebook can be added (3 to 6 credits each); Instagram's search goes through an outside index, so the newest posts may be missing.
 
 ## Sorting
 

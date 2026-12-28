@@ -12,7 +12,7 @@ Then set a key: `export SOCIALSCRAPER_API_KEY=ssk_...`. [A new account](https://
 
 | Skill | Ask your agent | What one real run took |
 |---|---|---|
-| [`video-notes`](skills/video-notes) | "I have no time to watch this. What are the main points?" | 7-minute YouTube video, notes with times: 8 credits |
+| [`video-notes`](skills/video-notes) | "I have no time to watch this. What are the main points?" | 7-minute YouTube video, notes with times: 4 credits |
 | [`comment-insights`](skills/comment-insights) | "What do people complain about and ask under this video?" | 100 comments and six discussions: about 50 credits |
 | [`competitor-watch`](skills/competitor-watch) | "What did these three post in two weeks, and what worked best?" | 3 companies on X and Instagram: 51 credits |
 | [`brand-mentions`](skills/brand-mentions) | "What did people say about us lately? Anything to answer?" | Six networks, two weeks: about 36 credits |

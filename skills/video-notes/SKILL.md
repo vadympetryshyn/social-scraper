@@ -21,10 +21,10 @@ curl -sG https://api.socialscraper.ai/v1/transcript -H "Authorization: Bearer $S
 
 ## Steps
 
-1. Ask for the words with `max_credits=8`: that is the price when the video has captions, whatever its length. Without captions the call is refused, free, and the error names the price of listening, 10 credits more for each started minute. Up to 50 credits go on; above that tell the price first.
+1. Ask for the words with `max_credits=4`: that is the price when the video has captions, whatever its length. Without captions the call is refused, free, and the error names the price of listening, 10 credits more for each started minute. Up to 50 credits go on; above that tell the price first.
 2. Read `transcript.segments`: each has `start_s`, `end_s` and `text`. `transcript.source` says whether these are captions or recognised speech; `speech: false` means nobody speaks.
 3. Little or nothing is said, or the question is about what is shown (a recipe, a screen, a product)? Look at it: `/v1/video` (`get_video`) gives stills with the words, from 15 credits. Or `describe=true` has it watched whole, for more.
-4. Several videos: `read_many` with `operation=get_transcript`, or `POST /v1/batches`. It takes captions only, 8 credits each. Compare them in one table, not in one summary each.
+4. Several videos: `read_many` with `operation=get_transcript`, or `POST /v1/batches`. It takes captions only, 4 credits each. Compare them in one table, not in one summary each.
 
 ## The notes
 

@@ -23,6 +23,13 @@ export interface AccountState {
   profile: Profile | null;
 }
 
+export interface AiLabel {
+  /** Who put it there: `creator`, the author's own disclosure; `network`, the network, from what it found in the file or detected itself. Null: the network shows the label but does not say who put it (Instagram, Threads, YouTube, X). */
+  by: "creator" | "network" | null;
+  /** The network's own name or code of it, as it gives it: TikTok `aigcLabelType:1` ("Creator labeled as AI-generated"), `aigcLabelType:2` and `moderationAigcLabelType:1` ("Contains AI-generated media"); Instagram and Threads the label's words ("AI content"); YouTube "Made with AI"; X `has_ai_generated_media`; Facebook `was_self_disclosed_as_ai_generated` or `was_detected_as_ai_generated`. */
+  kind: string;
+}
+
 export interface AlertAnswer {
   data: AlertOut;
 }
@@ -460,8 +467,8 @@ export interface Meta {
   request_id: string;
   /** A search with filters: how each was applied. Null: none was given. */
   filters: Applied | null;
-  /** `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. Null: the order asked for. */
-  order: "approximate" | null;
+  /** `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. `among_read`: ads sorted longest_running, ordered among the pages read, not the whole library. Null: the order asked for. */
+  order: "approximate" | "among_read" | null;
   /** Of a call with `total` or `until`: how many pages it read, each paid as one. */
   pages: number | null;
   /** Of a call for posts with `total` or `until`: it has read back to this moment. */
@@ -485,7 +492,7 @@ export interface Metrics {
 export interface Missing {
   /** What is unknown or not as asked, such as `bio`, `metrics.views`, `more_posts` or `sort`. */
   field: string;
-  /** Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`, `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `near_words`, `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`; and why a call with `total` stopped short: `past_max_credits`, `past_time`, `page_failed`, `insufficient_credits`, `key_cap_reached`. */
+  /** Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`, `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `near_words`, `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`, `unseen_words`, `one_page`, `since_not_reached`; and why a call with `total` stopped short: `past_max_credits`, `past_time`, `page_failed`, `past_cost`, `insufficient_credits`, `key_cap_reached`. */
   code: string;
   /** The same in words. */
   reason: string;
@@ -559,6 +566,8 @@ export interface Post {
   quoted: Post | null;
   /** The original, when this is a repost. */
   reposted: Post | null;
+  /** The "made with AI" label the network itself shows on the post, where it shows one. Given on TikTok, Instagram, Threads, X and Facebook, and on YouTube for one video asked by get_post; not by every reader of them, so a list or a search may lack it. Null: no label, or none this reader sees. Null never means the post was not made with AI: most AI-made posts carry no label. */
+  ai_label: AiLabel | null;
   extra: Record<string, unknown>;
 }
 
@@ -739,8 +748,8 @@ export interface Calls {
     query: string;
     /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. */
     kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
-    /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so. */
-    sort?: "top" | "new" | "popular";
+    /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so, `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read. */
+    sort?: "top" | "new" | "popular" | "longest_running";
     /** Only what was made from this day or moment (UTC) on, such as 2026-03-01. */
     since?: string | null | Date;
     /** Only what was made before this day or moment (UTC). */
@@ -769,7 +778,7 @@ export interface Calls {
     region?: string | null;
     /** A city or country, for LinkedIn jobs. */
     location?: string | null;
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
     /** The networks to search, such as x,bluesky. Left out: those where a search is cheap, about 35 credits for all of them. */
     networks?: Network[] | null | string[];
@@ -786,7 +795,7 @@ export interface Calls {
     network?: Network | null;
     /** `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing. */
     completeness?: "fast" | "full";
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetProfileAnswer>;
   /** Up to 100 accounts of one network in one call: whether each is live, protected, suspended or gone, and its profile. One the network said nothing about is left out of the answer. Only on X, Bluesky. */
@@ -796,7 +805,7 @@ export interface Calls {
     network: Network;
     /** `activity`, on Bluesky: also when each last posted, answered or reposted, as the profile's `extra.last_active_at`; null there: it never has. */
     kind?: "activity" | null;
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetProfilesAnswer>;
   /** A profile's or community's posts with text, media and metrics. What a person answered others is not among them: ask for it with `kind=replies`, where the network shows it. */
@@ -821,7 +830,7 @@ export interface Calls {
     max_credits?: number | null;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<ListPostsAnswer>;
   /** One post or video in full. */
@@ -832,7 +841,7 @@ export interface Calls {
     network?: Network | null;
     /** `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing. */
     completeness?: "fast" | "full";
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetPostAnswer>;
   /** Comments on a post, each with the comment it answers. A link to one Reddit comment gives it with the answers to it. */
@@ -853,7 +862,7 @@ export interface Calls {
     max_credits?: number | null;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<ListCommentsAnswer>;
   /** Who follows a profile, or whom it follows. Only on X, Threads, Instagram, TikTok, Bluesky, Mastodon. */
@@ -874,7 +883,7 @@ export interface Calls {
     max_credits?: number | null;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<ListConnectionsAnswer>;
   /** Whether one account follows another, and whether it is followed back. Only on X, Bluesky. */
@@ -885,7 +894,7 @@ export interface Calls {
     network?: Network | null;
     /** The second account: a URL, or a @handle on the same network. On X an account's number goes as x.com/i/user/<number>. */
     other: string;
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetRelationAnswer>;
   /** Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can. */
@@ -894,8 +903,8 @@ export interface Calls {
     query: string;
     /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. */
     kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
-    /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so. */
-    sort?: "top" | "new" | "popular";
+    /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so, `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read. */
+    sort?: "top" | "new" | "popular" | "longest_running";
     /** Only what was made from this day or moment (UTC) on, such as 2026-03-01. */
     since?: string | null | Date;
     /** Only what was made before this day or moment (UTC). */
@@ -924,7 +933,7 @@ export interface Calls {
     region?: string | null;
     /** A city or country, for LinkedIn jobs. */
     location?: string | null;
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
     network: Network;
     /** Most items to return. A page may hold fewer. */
@@ -941,7 +950,7 @@ export interface Calls {
     limit?: number;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
-    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. The price is the same. */
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetTrendingAnswer>;
   /** The words said in a post's video, with times: its captions, or else its speech recognised. */
@@ -1080,6 +1089,8 @@ export interface Calls {
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
+    /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
+    min_followers?: number | null;
     /** With `queries`: only posts by this account. */
     author?: string | null;
     /** With `queries`: only inside this subreddit, channel or group. */
@@ -1136,6 +1147,8 @@ export interface Calls {
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
+    /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
+    min_followers?: number | null;
     /** With `queries`: only posts by this account. */
     author?: string | null;
     /** With `queries`: only inside this subreddit, channel or group. */
@@ -1205,6 +1218,8 @@ export interface Calls {
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
+    /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
+    min_followers?: number | null;
     /** With `queries`: only posts by this account. */
     author?: string | null;
     /** With `queries`: only inside this subreddit, channel or group. */

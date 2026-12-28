@@ -21,7 +21,7 @@ class Client(Caller):
         query: str,
         *,
         kind: Literal["posts", "profiles", "communities", "hashtags", "comments", "jobs", "ads", "archived_posts"] | None = None,
-        sort: Literal["top", "new", "popular"] | None = None,
+        sort: Literal["top", "new", "popular", "longest_running"] | None = None,
         since: str | None | date = None,
         until: str | None | date = None,
         language: str | None = None,
@@ -49,7 +49,8 @@ class Client(Caller):
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
             (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
             subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new.
-        sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so.
+        sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so,
+            `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read.
         since: Only what was made from this day or moment (UTC) on, such as 2026-03-01.
         until: Only what was made before this day or moment (UTC).
         language: Two-letter language code, such as en.
@@ -67,7 +68,7 @@ class Client(Caller):
         region: Two-letter country code, where the network applies it itself.
         location: A city or country, for LinkedIn jobs.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         networks: The networks to search, such as x,bluesky. Left out: those where a search is cheap, about 35 credits for all of them.
         limit: Most items from each network.
         max_credits: Refused, free, when its quote is more than this.
@@ -95,7 +96,7 @@ class Client(Caller):
         network: Needed only when `target` is not a URL.
         completeness: `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         given = {
             "target": target, "network": network, "completeness": completeness, "max_age_s": max_age_s,
@@ -117,7 +118,7 @@ class Client(Caller):
         kind: `activity`, on Bluesky: also when each last posted, answered or reposted, as the profile's `extra.last_active_at`; null there:
             it never has.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         return self._call("GET", "/v1/profiles", {"targets": targets, "network": network, "kind": kind, "max_age_s": max_age_s})
 
@@ -159,7 +160,7 @@ class Client(Caller):
             given, with a cursor to go on.
         cursor: From the previous answer: goes on after it.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         given = {
             "target": target, "network": network, "kind": kind, "sort": sort, "since": since, "until": until, "limit": limit,
@@ -181,7 +182,7 @@ class Client(Caller):
         network: Needed only when `target` is not a URL.
         completeness: `full` asks a second source for fields the first one lacks. Free when we had the answer already and it adds nothing.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         return self._call("GET", "/v1/post", {"target": target, "network": network, "completeness": completeness, "max_age_s": max_age_s})
 
@@ -212,7 +213,7 @@ class Client(Caller):
             given, with a cursor to go on.
         cursor: From the previous answer: goes on after it.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         given = {
             "target": target, "network": network, "parent": parent, "sort": sort, "limit": limit, "total": total, "max_credits":
@@ -251,7 +252,7 @@ class Client(Caller):
             given, with a cursor to go on.
         cursor: From the previous answer: goes on after it.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         given = {
             "target": target, "network": network, "kind": kind, "query": query, "limit": limit, "total": total, "max_credits":
@@ -266,7 +267,7 @@ class Client(Caller):
         network: Needed only when `target` is not a URL.
         other: The second account: a URL, or a @handle on the same network. On X an account's number goes as x.com/i/user/<number>.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         return self._call("GET", "/v1/relation", {"target": target, "network": network, "other": other, "max_age_s": max_age_s})
 
@@ -276,7 +277,7 @@ class Client(Caller):
         network: Network,
         *,
         kind: Literal["posts", "profiles", "communities", "hashtags", "comments", "jobs", "ads", "archived_posts"] | None = None,
-        sort: Literal["top", "new", "popular"] | None = None,
+        sort: Literal["top", "new", "popular", "longest_running"] | None = None,
         since: str | None | date = None,
         until: str | None | date = None,
         language: str | None = None,
@@ -303,7 +304,8 @@ class Client(Caller):
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
             (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
             subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new.
-        sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so.
+        sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so,
+            `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read.
         since: Only what was made from this day or moment (UTC) on, such as 2026-03-01.
         until: Only what was made before this day or moment (UTC).
         language: Two-letter language code, such as en.
@@ -321,7 +323,7 @@ class Client(Caller):
         region: Two-letter country code, where the network applies it itself.
         location: A city or country, for LinkedIn jobs.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         limit: Most items to return. A page may hold fewer.
         cursor: From the previous answer: goes on after it.
         """
@@ -348,7 +350,7 @@ class Client(Caller):
         limit: Most items to return. A page may hold fewer.
         cursor: From the previous answer: goes on after it.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
-            anew. 120 when left out. The price is the same.
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         given = {
             "network": network, "region": region, "limit": limit, "cursor": cursor, "max_age_s": max_age_s,
@@ -509,6 +511,7 @@ class Client(Caller):
         language: str | None = KEEP,
         media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
         min_likes: int | None = KEEP,
+        min_followers: int | None = KEEP,
         author: str | None = KEEP,
         community: str | None = KEEP,
         no_replies: bool | None = KEEP,
@@ -551,6 +554,8 @@ class Client(Caller):
         language: With `queries`: only posts in this language.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
+        min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
+            It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
         community: With `queries`: only inside this subreddit, channel or group.
         no_replies: With `queries`: leave replies out.
@@ -561,8 +566,8 @@ class Client(Caller):
             queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
             transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
             telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "mute":
-            mute,
+            "media": media, "min_likes": min_likes, "min_followers": min_followers, "author": author, "community": community,
+            "no_replies": no_replies, "mute": mute,
         }
         return self._call("POST", "/v1/alerts", None, {k: v for k, v in given.items() if v is not KEEP})
 
@@ -592,6 +597,7 @@ class Client(Caller):
         language: str | None = KEEP,
         media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
         min_likes: int | None = KEEP,
+        min_followers: int | None = KEEP,
         author: str | None = KEEP,
         community: str | None = KEEP,
         no_replies: bool | None = KEEP,
@@ -634,6 +640,8 @@ class Client(Caller):
         language: With `queries`: only posts in this language.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
+        min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
+            It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
         community: With `queries`: only inside this subreddit, channel or group.
         no_replies: With `queries`: leave replies out.
@@ -644,8 +652,8 @@ class Client(Caller):
             queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
             transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
             telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "mute":
-            mute,
+            "media": media, "min_likes": min_likes, "min_followers": min_followers, "author": author, "community": community,
+            "no_replies": no_replies, "mute": mute,
         }
         return self._call("POST", "/v1/alerts/preview", None, {k: v for k, v in given.items() if v is not KEEP}, keyed=True)
 
@@ -694,6 +702,7 @@ class Client(Caller):
         language: str | None = KEEP,
         media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
         min_likes: int | None = KEEP,
+        min_followers: int | None = KEEP,
         author: str | None = KEEP,
         community: str | None = KEEP,
         no_replies: bool | None = KEEP,
@@ -737,6 +746,8 @@ class Client(Caller):
         language: With `queries`: only posts in this language.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
+        min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
+            It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
         community: With `queries`: only inside this subreddit, channel or group.
         no_replies: With `queries`: leave replies out.
@@ -747,8 +758,8 @@ class Client(Caller):
             queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
             transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
             telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "author": author, "community": community, "no_replies": no_replies, "mute":
-            mute, "paused": paused,
+            "media": media, "min_likes": min_likes, "min_followers": min_followers, "author": author, "community": community,
+            "no_replies": no_replies, "mute": mute, "paused": paused,
         }
         return self._call("PATCH", f"/v1/alerts/{_part(alert_id)}", None, {k: v for k, v in given.items() if v is not KEEP})
 

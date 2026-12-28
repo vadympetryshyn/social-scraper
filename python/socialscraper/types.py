@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Literal, TypedDict
 
 __all__ = [
-    "Network", "AccountId", "AccountState", "AlertAnswer", "AlertOut", "AlertsAnswer", "Applied", "Author", "BatchAnswer",
+    "Network", "AccountId", "AccountState", "AiLabel", "AlertAnswer", "AlertOut", "AlertsAnswer", "Applied", "Author", "BatchAnswer",
     "BatchItemOut", "BatchItemsAnswer", "BatchOptions", "BatchOut", "BatchesAnswer", "Capabilities", "Changed", "Choice", "Comment",
     "Counts", "DayOfUse", "Description", "Error", "EventOut", "Events", "EventsMeta", "File", "FilterOffer", "Frame", "GetMediaAnswer",
     "GetPostAnswer", "GetProfileAnswer", "GetProfilesAnswer", "GetRelationAnswer", "GetTranscriptAnswer", "GetTrendingAnswer",
@@ -40,6 +40,17 @@ class AccountState(TypedDict):
     state: Literal["live", "protected", "suspended", "deactivated", "not_found", "unavailable"]
     #: Of a live or protected account.
     profile: Profile | None
+
+
+class AiLabel(TypedDict):
+    #: Who put it there: `creator`, the author's own disclosure; `network`, the network, from what it found in the file or detected
+    #: itself. Null: the network shows the label but does not say who put it (Instagram, Threads, YouTube, X).
+    by: Literal["creator", "network"] | None
+    #: The network's own name or code of it, as it gives it: TikTok `aigcLabelType:1` ("Creator labeled as AI-generated"),
+    #: `aigcLabelType:2` and `moderationAigcLabelType:1` ("Contains AI-generated media"); Instagram and Threads the label's words ("AI
+    #: content"); YouTube "Made with AI"; X `has_ai_generated_media`; Facebook `was_self_disclosed_as_ai_generated` or
+    #: `was_detected_as_ai_generated`.
+    kind: str
 
 
 class AlertAnswer(TypedDict):
@@ -482,8 +493,9 @@ class Meta(TypedDict):
     request_id: str
     #: A search with filters: how each was applied. Null: none was given.
     filters: Applied | None
-    #: `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. Null: the order asked for.
-    order: Literal["approximate"] | None
+    #: `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. `among_read`: ads sorted
+    #: longest_running, ordered among the pages read, not the whole library. Null: the order asked for.
+    order: Literal["approximate", "among_read"] | None
     #: Of a call with `total` or `until`: how many pages it read, each paid as one.
     pages: int | None
     #: Of a call for posts with `total` or `until`: it has read back to this moment.
@@ -509,8 +521,9 @@ class Missing(TypedDict):
     field: str
     #: Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`,
     #: `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `near_words`,
-    #: `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`; and why a call with `total` stopped short:
-    #: `past_max_credits`, `past_time`, `page_failed`, `insufficient_credits`, `key_cap_reached`.
+    #: `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`, `unseen_words`, `one_page`,
+    #: `since_not_reached`; and why a call with `total` stopped short: `past_max_credits`, `past_time`, `page_failed`, `past_cost`,
+    #: `insufficient_credits`, `key_cap_reached`.
     code: str
     #: The same in words.
     reason: str
@@ -584,6 +597,10 @@ class Post(TypedDict):
     quoted: Post | None
     #: The original, when this is a repost.
     reposted: Post | None
+    #: The "made with AI" label the network itself shows on the post, where it shows one. Given on TikTok, Instagram, Threads, X and
+    #: Facebook, and on YouTube for one video asked by get_post; not by every reader of them, so a list or a search may lack it. Null:
+    #: no label, or none this reader sees. Null never means the post was not made with AI: most AI-made posts carry no label.
+    ai_label: AiLabel | None
     extra: dict[str, Any]
 
 

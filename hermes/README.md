@@ -15,7 +15,7 @@ The networks: X, Instagram, TikTok, YouTube, LinkedIn, Facebook, Threads, Reddit
 
 You need a [Social Scraper account](https://socialscraper.ai/signup?utm_source=hermes). It starts with 100 credits, no card. After that 1,000 credits are $1.
 
-From the Hermes plugin catalog, once the entry is merged:
+From the Hermes plugin catalog:
 
 ```bash
 hermes plugins install social-scraper
@@ -34,7 +34,7 @@ hermes mcp login social-scraper
 - Every tool call goes to `https://api.socialscraper.ai/mcp` and reaches your own Social Scraper account. The server decides the tool list at run time, so the pinned commit does not cover it.
 - Calls spend your credits. Most cost 2 to 10; the words and frames of a long video cost more. A call that fails or finds nothing is free.
 - An alert keeps checking, and spending credits, until you pause or delete it.
-- The server is marked `untrusted`, so Hermes asks before a call that changes something (making, editing or deleting an alert) and refuses it in unattended runs. Calls that only read run without asking, and they spend credits.
+- The server is marked `untrusted`, so Hermes asks before every call, reads too, and refuses them in one-shot (`hermes -z`) and scheduled runs. Answer **Always** once for each tool you want a schedule to use (or add `mcp:social-scraper/<tool>` to `command_allowlist`). Each call spends credits.
 - It reads public data only. It posts nothing and asks for no social account.
 - Hermes stores the OAuth tokens. The package sends no telemetry.
 

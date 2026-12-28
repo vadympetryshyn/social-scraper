@@ -33,7 +33,7 @@ A batch answers with `data.id`. Ask `GET /v1/batches/<id>` every 5 seconds until
 - Compare a post with the median of the same account on the same network, never with another account's numbers. By views where they are given, else by likes. Two or three times the median is worth a look.
 - Leave out reposts (`kind: repost`: the numbers are not theirs), pinned old posts, and posts younger than a day.
 - Under about eight posts there is no usual: show the posts and say so.
-- A giveaway, a paid push or a news event explains many peaks. Look at the post before you call it a method. For a video worth copying read its words: `/v1/transcript`, 8 credits.
+- A giveaway, a paid push or a news event explains many peaks. Look at the post before you call it a method. For a video worth copying read its words: `/v1/transcript`, 4 credits.
 
 ## The answer
 
