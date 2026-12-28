@@ -8,10 +8,10 @@ __all__ = [
     "BatchItemOut", "BatchItemsAnswer", "BatchOptions", "BatchOut", "BatchesAnswer", "Capabilities", "Changed", "Choice", "Comment",
     "Counts", "DayOfUse", "Description", "Error", "EventOut", "Events", "EventsMeta", "File", "FilterOffer", "Frame", "GetMediaAnswer",
     "GetPostAnswer", "GetProfileAnswer", "GetProfilesAnswer", "GetRelationAnswer", "GetTranscriptAnswer", "GetTrendingAnswer",
-    "GetVideoAnswer", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer", "ManyAnswer",
-    "Media", "Meta", "Metrics", "Missing", "Number", "Offer", "Page", "PlaceOut", "Post", "PostFiles", "Preview", "PreviewAnswer",
-    "Previewed", "Profile", "Reach", "Relation", "Scene", "SearchAnswer", "Segment", "Spent", "TestAnswer", "Transcript", "Trend",
-    "Tried", "Usage", "Video",
+    "GetVideoAnswer", "Interest", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer",
+    "ManyAnswer", "Media", "Meta", "Metrics", "Missing", "Number", "Offer", "Page", "PlaceOut", "Post", "PostFiles", "Preview",
+    "PreviewAnswer", "Previewed", "Profile", "Reach", "Relation", "Scene", "SearchAnswer", "Segment", "Spent", "TestAnswer",
+    "Transcript", "Trend", "Tried", "Usage", "Video",
 ]
 
 Network = Literal[
@@ -208,7 +208,7 @@ class Changed(TypedDict):
 class Choice(TypedDict):
     #: For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`,
     #: `reels`, `videos`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and
-    #: the whole lists.
+    #: the whole lists. For trends: the network's lists.
     kind: str | None
     sort: list[str]
     #: What one call of this choice costs; of a whole list, the least.
@@ -385,6 +385,14 @@ class GetVideoAnswer(TypedDict):
     data: Video
     page: Page | None
     meta: Meta
+
+
+class Interest(TypedDict):
+    #: The month, such as 2026-03.
+    month: str
+    #: 0 to 100: the mean of its weeks, where 100 is the busiest week of the busiest search in the same answer, so its rows compare with
+    #: each other.
+    interest: int
 
 
 class Job(TypedDict):
@@ -607,7 +615,8 @@ class Post(TypedDict):
 class PostFiles(TypedDict):
     network: Network
     id: str
-    url: str
+    #: None where the network gives the post no public address, such as a pin found by a Pinterest search.
+    url: str | None
     files: list[File]
 
 
@@ -743,6 +752,9 @@ class Trend(TypedDict):
     posts: int | None
     rank: int | None
     post: Post | None
+    #: A search's interest month by month over two years, oldest first, where the network gives it: Pinterest's searches found with
+    #: kind=hashtags.
+    history: list[Interest]
 
 
 class Tried(TypedDict):
@@ -761,7 +773,8 @@ class Usage(TypedDict):
 class Video(TypedDict):
     network: Network
     id: str
-    url: str
+    #: None where the network gives the post no public address, such as a pin found by a Pinterest search.
+    url: str | None
     title: str | None
     author: Author | None
     duration_s: float | None

@@ -1,6 +1,14 @@
 ---
 name: competitor-watch
 description: "See what competitors or any set of accounts posted on social networks lately and what worked better than their usual, then keep watching them. X, Instagram, TikTok, YouTube, LinkedIn, Threads, Facebook and more. Use for \"what did our competitors post this week\", \"which of their posts did best\", \"compare these accounts\", \"tell me when they post\"."
+metadata:
+  openclaw:
+    homepage: https://socialscraper.ai/connect/openclaw
+    primaryEnv: SOCIALSCRAPER_API_KEY
+    envVars:
+      - name: SOCIALSCRAPER_API_KEY
+        required: false
+        description: Social Scraper API key. Not needed when its MCP server is connected.
 ---
 
 # What competitors posted, and what worked

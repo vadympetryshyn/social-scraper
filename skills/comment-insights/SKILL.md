@@ -1,6 +1,14 @@
 ---
 name: comment-insights
 description: "Read the comments under a post or video and say what people ask, complain about, want and praise, with counts and quotes. YouTube, TikTok, Instagram, Facebook, Reddit, X, LinkedIn, Threads and more. Use for \"what do people say in the comments\", \"what do viewers complain about\", \"find questions / objections / ideas in these comments\"."
+metadata:
+  openclaw:
+    homepage: https://socialscraper.ai/connect/openclaw
+    primaryEnv: SOCIALSCRAPER_API_KEY
+    envVars:
+      - name: SOCIALSCRAPER_API_KEY
+        required: false
+        description: Social Scraper API key. Not needed when its MCP server is connected.
 ---
 
 # What the comments say

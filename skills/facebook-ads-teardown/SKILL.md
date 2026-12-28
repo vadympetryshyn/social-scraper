@@ -1,6 +1,14 @@
 ---
 name: facebook-ads-teardown
 description: "Read the ads a company runs on Facebook and Instagram from Meta's public Ad Library: offers, hooks, formats, landing pages, what is tested, what keeps running. Use for \"which ads does this company run\", \"tear down their Facebook ads\", \"competitor ads\", \"ad ideas from rivals\", or a link to a Facebook page with a question about its ads."
+metadata:
+  openclaw:
+    homepage: https://socialscraper.ai/connect/openclaw
+    primaryEnv: SOCIALSCRAPER_API_KEY
+    envVars:
+      - name: SOCIALSCRAPER_API_KEY
+        required: false
+        description: Social Scraper API key. Not needed when its MCP server is connected.
 ---
 
 # What a company advertises
@@ -22,7 +30,7 @@ curl -sG https://api.socialscraper.ai/v1/posts -H "Authorization: Bearer $SOCIAL
 ## Steps
 
 1. Find the right Facebook page. The company's site links to it, or search `network=facebook`, `kind=profiles`, 6 credits. The handle is often not the brand's name (Figma's is `figmadesign`), and `not_found` means a wrong handle, not a company without ads. An empty list means the page has no ads in the library.
-2. Read `kind=ads`: 5 credits a page of about 20, running and ended ones, the newest months first. Three pages are enough to start. A large advertiser begins dozens a week, so they may reach back only days: read on when the question is what has run longest.
+2. Read `kind=ads`: 5 credits a page of about 20, running and ended ones, the newest months first. Three pages are enough to start. A large advertiser begins dozens a week, so they may reach back only days: read on when the question is what has run longest. Only the new ones, such as this week's: add `since=2026-12-21`. The list is then read to its end for them, 5 credits a page that has any; an empty page with `page.has_more` is free and not yet a "none": go on with the cursor.
 3. The page can be `source_unavailable` when Facebook is asked too often: wait the minute it names.
 4. No page known, or a whole market in question: `/v1/search`, `network=facebook`, `kind=ads`, words of the offer, `region=US`, 5 credits. It gives the first screen only, and any advertiser who used the words.
 

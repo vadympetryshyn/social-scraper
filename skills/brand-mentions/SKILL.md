@@ -1,6 +1,14 @@
 ---
 name: brand-mentions
 description: "Find what people say about a brand, product or topic across X, Reddit, Threads, Bluesky, Hacker News, YouTube, TikTok and more, sorted into complaints, questions and praise, with links. Use for \"what are people saying about us\", \"brand mentions this week\", \"how did people take our launch\", \"social listening\", \"who is asking for a tool like ours\"."
+metadata:
+  openclaw:
+    homepage: https://socialscraper.ai/connect/openclaw
+    primaryEnv: SOCIALSCRAPER_API_KEY
+    envVars:
+      - name: SOCIALSCRAPER_API_KEY
+        required: false
+        description: Social Scraper API key. Not needed when its MCP server is connected.
 ---
 
 # What people say about a brand

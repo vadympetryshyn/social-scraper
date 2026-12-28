@@ -48,7 +48,8 @@ class Client(Caller):
             the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit.
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
             (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
-            subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new.
+            subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on
+            Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years.
         sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so,
             `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read.
         since: Only what was made from this day or moment (UTC) on, such as 2026-03-01.
@@ -144,10 +145,10 @@ class Client(Caller):
         kind: Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of
             others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`,
             `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now. `ads`: the ads a Facebook page
-            runs or ran, from the Ad Library. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an
-            outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's
-            too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the
-            post received.
+            runs or ran, from the Ad Library; for its new ones, those started since a day, give `since`. `archived_posts`,
+            `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what
+            was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's
+            posts in one answer, far past the first ones LinkedIn shows, paid by the post received.
         sort: `top` is for YouTube and Reddit communities, `hot` for Reddit communities.
         since: Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new.
         until: Only what was posted before this day or moment (UTC). Goes with sort=new. Newer pages are read on the way and paid, up to
@@ -303,7 +304,8 @@ class Client(Caller):
             the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit.
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
             (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
-            subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new.
+            subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on
+            Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years.
         sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so,
             `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read.
         since: Only what was made from this day or moment (UTC) on, such as 2026-03-01.
@@ -340,6 +342,7 @@ class Client(Caller):
         network: Network,
         *,
         region: str | None = None,
+        kind: Literal["growing", "seasonal", "top_month", "top_year"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
         max_age_s: int | None = None,
@@ -347,13 +350,15 @@ class Client(Caller):
         """What a network shows as trending now.
 
         region: Two-letter country code, where offered.
+        kind: Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the
+            last month or year. Left out: `growing`, what is searched ever more.
         limit: Most items to return. A page may hold fewer.
         cursor: From the previous answer: goes on after it.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
             anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         given = {
-            "network": network, "region": region, "limit": limit, "cursor": cursor, "max_age_s": max_age_s,
+            "network": network, "region": region, "kind": kind, "limit": limit, "cursor": cursor, "max_age_s": max_age_s,
         }
         return self._call("GET", "/v1/trending", given)
 

@@ -182,7 +182,7 @@ export interface Changed {
 }
 
 export interface Choice {
-  /** For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`, `reels`, `videos`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole lists. */
+  /** For a search, its `kind`. For posts, whose: `profiles` or `communities`; or the `kind` that narrows them: `replies`, `reposts`, `reels`, `videos`, `shorts`, `streams`, `ads`, `archived_posts` or `archived_replies`. For followers: the lists of ids alone, and the whole lists. For trends: the network's lists. */
   kind: string | null;
   sort: string[];
   /** What one call of this choice costs; of a whole list, the least. */
@@ -359,6 +359,13 @@ export interface GetVideoAnswer {
   data: Video;
   page: Page | null;
   meta: Meta;
+}
+
+export interface Interest {
+  /** The month, such as 2026-03. */
+  month: string;
+  /** 0 to 100: the mean of its weeks, where 100 is the busiest week of the busiest search in the same answer, so its rows compare with each other. */
+  interest: number;
 }
 
 export interface Job {
@@ -574,7 +581,8 @@ export interface Post {
 export interface PostFiles {
   network: Network;
   id: string;
-  url: string;
+  /** None where the network gives the post no public address, such as a pin found by a Pinterest search. */
+  url: string | null;
   files: File[];
 }
 
@@ -710,6 +718,8 @@ export interface Trend {
   posts: number | null;
   rank: number | null;
   post: Post | null;
+  /** A search's interest month by month over two years, oldest first, where the network gives it: Pinterest's searches found with kind=hashtags. */
+  history: Interest[];
 }
 
 export interface Tried {
@@ -728,7 +738,8 @@ export interface Usage {
 export interface Video {
   network: Network;
   id: string;
-  url: string;
+  /** None where the network gives the post no public address, such as a pin found by a Pinterest search. */
+  url: string | null;
   title: string | null;
   author: Author | null;
   duration_s: number | null;
@@ -746,7 +757,7 @@ export interface Calls {
   searchMany(question: {
     /** Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit. */
     query: string;
-    /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. */
+    /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years. */
     kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
     /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so, `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read. */
     sort?: "top" | "new" | "popular" | "longest_running";
@@ -814,7 +825,7 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`, `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
+    /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky and Reddit. `reposts`: the videos of others a TikTok account passed on. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`, `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now. `ads`: the ads a Facebook page runs or ran, from the Ad Library; for its new ones, those started since a day, give `since`. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
     kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | null;
     /** `top` is for YouTube and Reddit communities, `hot` for Reddit communities. */
     sort?: "new" | "top" | "hot";
@@ -901,7 +912,7 @@ export interface Calls {
   search(question: {
     /** Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X or `subreddit:name` on Reddit. */
     query: string;
-    /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. */
+    /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years. */
     kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
     /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so, `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read. */
     sort?: "top" | "new" | "popular" | "longest_running";
@@ -946,6 +957,8 @@ export interface Calls {
     network: Network;
     /** Two-letter country code, where offered. */
     region?: string | null;
+    /** Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the last month or year. Left out: `growing`, what is searched ever more. */
+    kind?: "growing" | "seasonal" | "top_month" | "top_year" | null;
     /** Most items to return. A page may hold fewer. */
     limit?: number;
     /** From the previous answer: goes on after it. */

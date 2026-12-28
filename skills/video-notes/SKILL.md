@@ -1,6 +1,14 @@
 ---
 name: video-notes
 description: "Turn a video link into notes with timestamps: what is said, the main points, quotes, steps, numbers. YouTube, TikTok, Instagram, Facebook, X, LinkedIn and more. Use for \"summarise this video\", \"what does he say about ...\", \"transcript of this reel\", \"notes from this talk\", or a link to a video someone has no time to watch."
+metadata:
+  openclaw:
+    homepage: https://socialscraper.ai/connect/openclaw
+    primaryEnv: SOCIALSCRAPER_API_KEY
+    envVars:
+      - name: SOCIALSCRAPER_API_KEY
+        required: false
+        description: Social Scraper API key. Not needed when its MCP server is connected.
 ---
 
 # Video to notes
