@@ -153,8 +153,8 @@ class BatchItemsAnswer(TypedDict):
 class BatchOptions(TypedDict, total=False):
     #: For `list_posts`.
     kind: Literal["replies", "reposts", "reels", "videos", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts", "community_posts", "media", "highlights", "stories", "tagged"] | None
-    #: For `list_posts` and `list_comments`.
-    sort: Literal["new", "top", "hot"] | None
+    #: For `list_posts` and `list_comments`; `popular` and `longest_running` for a Facebook page's ads.
+    sort: Literal["new", "top", "hot", "popular", "longest_running"] | None
     #: For `list_posts`: only what was posted from this day or moment (UTC) on.
     since: str | None
     #: For lists: most items of each target, 20 when left out. Each gives one page.
@@ -502,7 +502,8 @@ class Meta(TypedDict):
     #: A search with filters: how each was applied. Null: none was given.
     filters: Applied | None
     #: `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. `among_read`: ads sorted
-    #: longest_running, ordered among the pages read, not the whole library. Null: the order asked for.
+    #: longest_running, Snapchat's sorted popular (by times seen), or posts sorted popular where the network has no such order (its top
+    #: ones, most viewed or liked first), ordered among the pages read, not the whole network. Null: the order asked for.
     order: Literal["approximate", "among_read"] | None
     #: Of a call with `total` or `until`: how many pages it read, each paid as one.
     pages: int | None
@@ -530,8 +531,8 @@ class Missing(TypedDict):
     #: Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`,
     #: `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `near_words`,
     #: `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`, `unseen_words`, `one_page`,
-    #: `since_not_reached`; and why a call with `total` stopped short: `past_max_credits`, `past_time`, `page_failed`, `past_cost`,
-    #: `insufficient_credits`, `key_cap_reached`.
+    #: `since_not_reached`, `network_caps_search`, `country_instead`; and why a call with `total` stopped short: `past_max_credits`,
+    #: `past_time`, `page_failed`, `past_cost`, `insufficient_credits`, `key_cap_reached`.
     code: str
     #: The same in words.
     reason: str
@@ -750,6 +751,8 @@ class Trend(TypedDict):
     url: str | None
     description: str | None
     posts: int | None
+    #: How many times its posts were seen in all, where the network counts it: TikTok's hashtags.
+    views: int | None
     rank: int | None
     post: Post | None
     #: A search's interest month by month over two years, oldest first, where the network gives it: Pinterest's searches found with

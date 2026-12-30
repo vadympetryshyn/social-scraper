@@ -43,20 +43,21 @@ class Client(Caller):
     ) -> ManyAnswer:
         """One search on several networks at once, each answered, priced and paged on its own. 20 seconds at most: a network not done by then is `pending`.
 
-        query: Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some
-            of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube
-            the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or
-            `subreddit:name` on Reddit.
+        query: Words, an "exact phrase", -word or a #hashtag; OR between them finds posts with any of them ("open weights" OR n8n). Threads,
+            Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for
+            only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name`
+            on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit.
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
             (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
             subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on
             Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years.
-        sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so,
-            `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read.
+        sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked first: the network's own order where it
+            has one, else its top ones read, put in that order (`meta.order`: among_read). `longest_running` (ads, where the library dates
+            them) the ads that ran longest first, among the first pages read.
         since: Only what was made from this day or moment (UTC) on, such as 2026-03-01.
         until: Only what was made before this day or moment (UTC).
         language: Two-letter language code, such as en.
-        media: Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube.
+        media: Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube, or on Twitch the streams on now.
         min_views: Posts with at least this many views. One whose views the network does not show is left out.
         min_likes: Posts with at least this many likes.
         min_comments: Posts with at least this many comments.
@@ -130,7 +131,7 @@ class Client(Caller):
         *,
         network: Network | None = None,
         kind: Literal["replies", "reposts", "reels", "videos", "shorts", "streams", "ads", "archived_posts", "archived_replies", "all_posts", "community_posts", "media", "highlights", "stories", "tagged"] | None = None,
-        sort: Literal["new", "top", "hot"] | None = None,
+        sort: Literal["new", "top", "hot", "popular", "longest_running"] | None = None,
         since: str | None | date = None,
         until: str | None | date = None,
         limit: int | None = None,
@@ -155,8 +156,11 @@ class Client(Caller):
             day, give `since`. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive
             kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`:
             an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received.
-        sort: `top` is for YouTube channels, Twitch, X communities, Reddit communities and Hacker News's lists (news.ycombinator.com/ask,
-            /show, /best…: the site's own order), `hot` for Reddit communities.
+        sort: `top` is for YouTube channels, Twitch, X communities, Reddit communities (the most upvoted of all time) and Hacker News's
+            lists (news.ycombinator.com/ask, /show, /best…: the site's own order), `hot` for Reddit communities: what rises there now; for
+            the last day's posts, sort=new with `since`. For a Facebook page's ads (kind=ads): `popular` the most shown first, in the
+            library's own order by a count it does not give; `longest_running` those that ran longest first, among the first pages read in
+            that order (`meta.order`: among_read). Neither proves what an ad earned.
         since: Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new.
         until: Only what was posted before this day or moment (UTC). Goes with sort=new. Newer pages are read on the way and paid, up to
             `max_credits`: `meta.reached` says how far back it came.
@@ -212,7 +216,7 @@ class Client(Caller):
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
         parent: The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, whose lists
-            give only how many there are; on Bluesky, those its list leaves out, past ten levels or 200 answers.
+            give only how many there are (Instagram's not even that); on Bluesky, those its list leaves out, past ten levels or 200 answers.
         sort: `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat.
         limit: Most items to return. A page may hold fewer.
         total: So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of
@@ -248,9 +252,10 @@ class Client(Caller):
         network: Needed only when `target` is not a URL.
         kind: `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the
             time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads,
-            paid by the person received. Threads gives its lists only so, and slowly: the answer may take an hour. `likers` and `reposters`:
-            the people who liked a post, or passed it on, with `target` the post's link: both on Bluesky and Mastodon, `reposters` on X (X
-            shows its likes to no one).
+            paid by the person received. Of a verified Instagram account with more than about 4,000 followers Instagram shows only some 50
+            of them, whatever the `limit`: `verified` and `followers` in its profile tell. Threads gives its lists only so, and slowly: the
+            answer may take an hour. `likers` and `reposters`: the people who liked a post, or passed it on, with `target` the post's link:
+            both on Bluesky and Mastodon, `reposters` on X (X shows its likes to no one).
         query: Only the people of the list whose handle or name matches. Only on Instagram, which searches the followers of an account of up
             to about 10,000 and refuses a larger one free of charge; the people an account follows are always searched. A search may give
             only its first 5 matches.
@@ -308,20 +313,21 @@ class Client(Caller):
     ) -> SearchAnswer:
         """Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can.
 
-        query: Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some
-            of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube
-            the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or
-            `subreddit:name` on Reddit.
+        query: Words, an "exact phrase", -word or a #hashtag; OR between them finds posts with any of them ("open weights" OR n8n). Threads,
+            Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for
+            only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name`
+            on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit.
         kind: What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles`
             (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a
             subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on
             Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years.
-        sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so,
-            `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read.
+        sort: `top` the network's own ranking, `new` newest first, `popular` most viewed or liked first: the network's own order where it
+            has one, else its top ones read, put in that order (`meta.order`: among_read). `longest_running` (ads, where the library dates
+            them) the ads that ran longest first, among the first pages read.
         since: Only what was made from this day or moment (UTC) on, such as 2026-03-01.
         until: Only what was made before this day or moment (UTC).
         language: Two-letter language code, such as en.
-        media: Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube.
+        media: Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube, or on Twitch the streams on now.
         min_views: Posts with at least this many views. One whose views the network does not show is left out.
         min_likes: Posts with at least this many likes.
         min_comments: Posts with at least this many comments.
@@ -357,9 +363,9 @@ class Client(Caller):
         cursor: str | None = None,
         max_age_s: int | None = None,
     ) -> GetTrendingAnswer:
-        """What a network shows as trending now.
+        """What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. What is trending in a subject is a search.
 
-        region: Two-letter country code, where offered.
+        region: Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv.
         kind: Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the
             last month or year. Left out: `growing`, what is searched ever more.
         limit: Most items to return. A page may hold fewer.
@@ -526,6 +532,7 @@ class Client(Caller):
         language: str | None = KEEP,
         media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
         min_likes: int | None = KEEP,
+        min_views: int | None = KEEP,
         min_followers: int | None = KEEP,
         author: str | None = KEEP,
         community: str | None = KEEP,
@@ -569,6 +576,9 @@ class Client(Caller):
         language: With `queries`: only posts in this language.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
+        min_views: With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches
+            TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it
+            when the alert begins are not told, and a video never among the most liked is not seen.
         min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
             It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
@@ -581,8 +591,8 @@ class Client(Caller):
             queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
             transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
             telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "min_followers": min_followers, "author": author, "community": community,
-            "no_replies": no_replies, "mute": mute,
+            "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers": min_followers, "author": author,
+            "community": community, "no_replies": no_replies, "mute": mute,
         }
         return self._call("POST", "/v1/alerts", None, {k: v for k, v in given.items() if v is not KEEP})
 
@@ -612,6 +622,7 @@ class Client(Caller):
         language: str | None = KEEP,
         media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
         min_likes: int | None = KEEP,
+        min_views: int | None = KEEP,
         min_followers: int | None = KEEP,
         author: str | None = KEEP,
         community: str | None = KEEP,
@@ -655,6 +666,9 @@ class Client(Caller):
         language: With `queries`: only posts in this language.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
+        min_views: With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches
+            TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it
+            when the alert begins are not told, and a video never among the most liked is not seen.
         min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
             It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
@@ -667,8 +681,8 @@ class Client(Caller):
             queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
             transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
             telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "min_followers": min_followers, "author": author, "community": community,
-            "no_replies": no_replies, "mute": mute,
+            "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers": min_followers, "author": author,
+            "community": community, "no_replies": no_replies, "mute": mute,
         }
         return self._call("POST", "/v1/alerts/preview", None, {k: v for k, v in given.items() if v is not KEEP}, keyed=True)
 
@@ -717,6 +731,7 @@ class Client(Caller):
         language: str | None = KEEP,
         media: Literal["text", "image", "video", "short", "live"] | None = KEEP,
         min_likes: int | None = KEEP,
+        min_views: int | None = KEEP,
         min_followers: int | None = KEEP,
         author: str | None = KEEP,
         community: str | None = KEEP,
@@ -761,6 +776,9 @@ class Client(Caller):
         language: With `queries`: only posts in this language.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
+        min_views: With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches
+            TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it
+            when the alert begins are not told, and a video never among the most liked is not seen.
         min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
             It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
@@ -773,8 +791,8 @@ class Client(Caller):
             queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
             transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
             telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "min_followers": min_followers, "author": author, "community": community,
-            "no_replies": no_replies, "mute": mute, "paused": paused,
+            "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers": min_followers, "author": author,
+            "community": community, "no_replies": no_replies, "mute": mute, "paused": paused,
         }
         return self._call("PATCH", f"/v1/alerts/{_part(alert_id)}", None, {k: v for k, v in given.items() if v is not KEEP})
 

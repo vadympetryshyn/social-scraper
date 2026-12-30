@@ -129,8 +129,8 @@ export interface BatchItemsAnswer {
 export interface BatchOptions {
   /** For `list_posts`. */
   kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | "community_posts" | "media" | "highlights" | "stories" | "tagged" | null;
-  /** For `list_posts` and `list_comments`. */
-  sort?: "new" | "top" | "hot" | null;
+  /** For `list_posts` and `list_comments`; `popular` and `longest_running` for a Facebook page's ads. */
+  sort?: "new" | "top" | "hot" | "popular" | "longest_running" | null;
   /** For `list_posts`: only what was posted from this day or moment (UTC) on. */
   since?: string | null;
   /** For lists: most items of each target, 20 when left out. Each gives one page. */
@@ -474,7 +474,7 @@ export interface Meta {
   request_id: string;
   /** A search with filters: how each was applied. Null: none was given. */
   filters: Applied | null;
-  /** `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. `among_read`: ads sorted longest_running, ordered among the pages read, not the whole library. Null: the order asked for. */
+  /** `approximate`: asked newest first, and the network gave a ranked sample that was put in time order. `among_read`: ads sorted longest_running, Snapchat's sorted popular (by times seen), or posts sorted popular where the network has no such order (its top ones, most viewed or liked first), ordered among the pages read, not the whole network. Null: the order asked for. */
   order: "approximate" | "among_read" | null;
   /** Of a call with `total` or `until`: how many pages it read, each paid as one. */
   pages: number | null;
@@ -499,7 +499,7 @@ export interface Metrics {
 export interface Missing {
   /** What is unknown or not as asked, such as `bio`, `metrics.views`, `more_posts` or `sort`. */
   field: string;
-  /** Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`, `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `near_words`, `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`, `unseen_words`, `one_page`, `since_not_reached`; and why a call with `total` stopped short: `past_max_credits`, `past_time`, `page_failed`, `past_cost`, `insufficient_credits`, `key_cap_reached`. */
+  /** Why, for a program: `hidden_by_network`, `not_in_source`, `no_captions`, `could_not_hear`, `first_screen_only`, `source_stops_here`, `fewer_than_counted`, `outside_index`, `newest_not_top`, `not_by_time`, `not_by_rank`, `near_words`, `no_public_address`, `not_fetched`, `not_on_network`, `archive_behind`, `past_limit`, `unseen_words`, `one_page`, `since_not_reached`, `network_caps_search`, `country_instead`; and why a call with `total` stopped short: `past_max_credits`, `past_time`, `page_failed`, `past_cost`, `insufficient_credits`, `key_cap_reached`. */
   code: string;
   /** The same in words. */
   reason: string;
@@ -716,6 +716,8 @@ export interface Trend {
   url: string | null;
   description: string | null;
   posts: number | null;
+  /** How many times its posts were seen in all, where the network counts it: TikTok's hashtags. */
+  views: number | null;
   rank: number | null;
   post: Post | null;
   /** A search's interest month by month over two years, oldest first, where the network gives it: Pinterest's searches found with kind=hashtags. */
@@ -755,11 +757,11 @@ export interface Video {
 export interface Calls {
   /** One search on several networks at once, each answered, priced and paged on its own. 20 seconds at most: a network not done by then is `pending`. */
   searchMany(question: {
-    /** Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit. */
+    /** Words, an "exact phrase", -word or a #hashtag; OR between them finds posts with any of them ("open weights" OR n8n). Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit. */
     query: string;
     /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years. */
     kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
-    /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so, `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read. */
+    /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked first: the network's own order where it has one, else its top ones read, put in that order (`meta.order`: among_read). `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read. */
     sort?: "top" | "new" | "popular" | "longest_running";
     /** Only what was made from this day or moment (UTC) on, such as 2026-03-01. */
     since?: string | null | Date;
@@ -767,7 +769,7 @@ export interface Calls {
     until?: string | null | Date;
     /** Two-letter language code, such as en. */
     language?: string | null;
-    /** Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube. */
+    /** Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube, or on Twitch the streams on now. */
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** Posts with at least this many views. One whose views the network does not show is left out. */
     min_views?: number | null;
@@ -827,8 +829,8 @@ export interface Calls {
     network?: Network | null;
     /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky, Reddit, Mastodon, Hacker News and Truth Social. `reposts`: the videos of others a TikTok account passed on; on Threads and Bluesky, the posts of others an account reposted, each with the original. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`, `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now; on Twitch a channel's highlights and uploads, its clips, or its past broadcasts, sort=top the most watched first; `videos` too: a Truth Social or Bluesky account's posts with a video. `community_posts`: a YouTube channel's posts of its Posts tab: text, images, polls, a shared video. `media`, `highlights`: an X account's Media tab (its posts with images or videos) and its Highlights tab; on Instagram `highlights` is every story an account keeps in its highlights, `stories` its stories of the last 24 hours, `tagged` the posts others tagged it in. `ads`: the ads a Facebook page runs or ran, from the Ad Library; for its new ones, those started since a day, give `since`. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
     kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | "community_posts" | "media" | "highlights" | "stories" | "tagged" | null;
-    /** `top` is for YouTube channels, Twitch, X communities, Reddit communities and Hacker News's lists (news.ycombinator.com/ask, /show, /best…: the site's own order), `hot` for Reddit communities. */
-    sort?: "new" | "top" | "hot";
+    /** `top` is for YouTube channels, Twitch, X communities, Reddit communities (the most upvoted of all time) and Hacker News's lists (news.ycombinator.com/ask, /show, /best…: the site's own order), `hot` for Reddit communities: what rises there now; for the last day's posts, sort=new with `since`. For a Facebook page's ads (kind=ads): `popular` the most shown first, in the library's own order by a count it does not give; `longest_running` those that ran longest first, among the first pages read in that order (`meta.order`: among_read). Neither proves what an ad earned. */
+    sort?: "new" | "top" | "hot" | "popular" | "longest_running";
     /** Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new. */
     since?: string | null | Date;
     /** Only what was posted before this day or moment (UTC). Goes with sort=new. Newer pages are read on the way and paid, up to `max_credits`: `meta.reached` says how far back it came. */
@@ -861,7 +863,7 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, whose lists give only how many there are; on Bluesky, those its list leaves out, past ten levels or 200 answers. */
+    /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, whose lists give only how many there are (Instagram's not even that); on Bluesky, those its list leaves out, past ten levels or 200 answers. */
     parent?: string | null;
     /** `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat. */
     sort?: "top" | "new";
@@ -882,7 +884,7 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads, paid by the person received. Threads gives its lists only so, and slowly: the answer may take an hour. `likers` and `reposters`: the people who liked a post, or passed it on, with `target` the post's link: both on Bluesky and Mastodon, `reposters` on X (X shows its likes to no one). */
+    /** `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads, paid by the person received. Of a verified Instagram account with more than about 4,000 followers Instagram shows only some 50 of them, whatever the `limit`: `verified` and `followers` in its profile tell. Threads gives its lists only so, and slowly: the answer may take an hour. `likers` and `reposters`: the people who liked a post, or passed it on, with `target` the post's link: both on Bluesky and Mastodon, `reposters` on X (X shows its likes to no one). */
     kind?: "followers" | "following" | "follower_ids" | "following_ids" | "all_followers" | "all_following" | "likers" | "reposters";
     /** Only the people of the list whose handle or name matches. Only on Instagram, which searches the followers of an account of up to about 10,000 and refuses a larger one free of charge; the people an account follows are always searched. A search may give only its first 5 matches. */
     query?: string | null;
@@ -910,11 +912,11 @@ export interface Calls {
   }): Promise<GetRelationAnswer>;
   /** Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can. */
   search(question: {
-    /** Words, an "exact phrase", -word or a #hashtag. Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit. */
+    /** Words, an "exact phrase", -word or a #hashtag; OR between them finds posts with any of them ("open weights" OR n8n). Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit. */
     query: string;
     /** What to find. Which network has which: the capabilities list (`list_networks` for an agent). Channels are `profiles` (Telegram, YouTube); groups, subreddits and servers are `communities` (Telegram, Reddit, Discord). `archived_posts`: a subreddit's posts as an outside archive kept them, later removed ones too: with `community` and sort=new. `hashtags` on Pinterest: the searches its box offers for the words, each with how much it was searched month by month over two years. */
     kind?: "posts" | "profiles" | "communities" | "hashtags" | "comments" | "jobs" | "ads" | "archived_posts";
-    /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked where the network sorts so, `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read. */
+    /** `top` the network's own ranking, `new` newest first, `popular` most viewed or liked first: the network's own order where it has one, else its top ones read, put in that order (`meta.order`: among_read). `longest_running` (ads, where the library dates them) the ads that ran longest first, among the first pages read. */
     sort?: "top" | "new" | "popular" | "longest_running";
     /** Only what was made from this day or moment (UTC) on, such as 2026-03-01. */
     since?: string | null | Date;
@@ -922,7 +924,7 @@ export interface Calls {
     until?: string | null | Date;
     /** Two-letter language code, such as en. */
     language?: string | null;
-    /** Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube. */
+    /** Posts with this: `text` none, `short` YouTube Shorts, `live` live now on YouTube, or on Twitch the streams on now. */
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** Posts with at least this many views. One whose views the network does not show is left out. */
     min_views?: number | null;
@@ -952,10 +954,10 @@ export interface Calls {
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
   }): Promise<SearchAnswer>;
-  /** What a network shows as trending now. */
+  /** What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. What is trending in a subject is a search. */
   getTrending(question: {
     network: Network;
-    /** Two-letter country code, where offered. */
+    /** Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv. */
     region?: string | null;
     /** Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the last month or year. Left out: `growing`, what is searched ever more. */
     kind?: "growing" | "seasonal" | "top_month" | "top_year" | null;
@@ -1102,6 +1104,8 @@ export interface Calls {
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
+    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the alert begins are not told, and a video never among the most liked is not seen. */
+    min_views?: number | null;
     /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
     min_followers?: number | null;
     /** With `queries`: only posts by this account. */
@@ -1160,6 +1164,8 @@ export interface Calls {
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
+    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the alert begins are not told, and a video never among the most liked is not seen. */
+    min_views?: number | null;
     /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
     min_followers?: number | null;
     /** With `queries`: only posts by this account. */
@@ -1231,6 +1237,8 @@ export interface Calls {
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
+    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the alert begins are not told, and a video never among the most liked is not seen. */
+    min_views?: number | null;
     /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
     min_followers?: number | null;
     /** With `queries`: only posts by this account. */

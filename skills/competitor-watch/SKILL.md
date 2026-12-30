@@ -26,7 +26,7 @@ curl -s -X POST https://api.socialscraper.ai/v1/batches -H "Authorization: Beare
   "targets": ["https://www.instagram.com/figma/", "https://x.com/framer", "https://www.youtube.com/@miro"]}'
 ```
 
-`null` means not known, never 0; `meta.missing` says why. An error with `retryable: true`: wait `details.retry_after` seconds and ask again, three times at most. A failed or empty call is free. The next page is the same call with `cursor` set to the answer's `page.cursor`, while `page.has_more`; each page is paid. Status 202 with `job`: ask `https://api.socialscraper.ai` + `job.url` every 5 seconds until it is done.
+`null` means not known, never 0; `meta.missing` says why. An error with `retryable: true`: wait `details.retry_after` seconds, or 2 where it is not given, and ask again, three times at most. A failed or empty call is free. The next page is the same call with `cursor` set to the answer's `page.cursor`, while `page.has_more`; each page is paid. Status 202 with `job`: ask `https://api.socialscraper.ai` + `job.url` every 5 seconds until it is done.
 
 A batch answers with `data.id`. Ask `GET /v1/batches/<id>` every 5 seconds until `state` is `ended`, then read `GET /v1/batches/<id>/items`: each target has its own `status`, `data` or `error`. With MCP: `read_many`, `operation=list_posts`, up to 20 accounts.
 
