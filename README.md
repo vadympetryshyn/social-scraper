@@ -1,6 +1,21 @@
-# Social Scraper: agent skills and clients
+# Social Scraper: social media MCP server, agent skills and clients
 
 Your AI agent reads public social media: posts, comments, profiles, search, ads and the words of a video, from 17 networks in one shape. Skills for Claude Code, Codex, Cursor and others, and Python and JavaScript clients for [Social Scraper](https://socialscraper.ai/?utm_source=github).
+
+## MCP server for LinkedIn, Instagram, TikTok, Reddit, X and YouTube
+
+Social Scraper is a hosted MCP server: `https://api.socialscraper.ai/mcp`. There is nothing to run yourself. Claude, ChatGPT, Claude Code, Codex, Cursor and any other MCP client connect to it, and you sign in once in the browser ([how](https://socialscraper.ai/docs/mcp?utm_source=github)). It reads only what a network shows to the public, needs no account on that network and posts nothing.
+
+| Network | What your AI can read | Limits and prices |
+|---|---|---|
+| LinkedIn | People, companies, posts, the first comments, jobs and ads | [LinkedIn MCP server](https://socialscraper.ai/networks/linkedin?utm_source=github) |
+| Instagram | Accounts, posts, reels, comments, transcripts and frames of a video | [Instagram MCP server](https://socialscraper.ai/networks/instagram?utm_source=github) |
+| TikTok | Accounts, videos, comments, search, transcripts and frames of a video | [TikTok MCP server](https://socialscraper.ai/networks/tiktok?utm_source=github) |
+| Reddit | Subreddits, people, posts, comment threads, search | [Reddit MCP server](https://socialscraper.ai/networks/reddit?utm_source=github) |
+| X (Twitter) | Accounts, posts, replies, followers, search, trends | [X MCP server](https://socialscraper.ai/networks/x?utm_source=github) |
+| YouTube | Channels, videos, comments, search, transcripts and frames of a video | [YouTube MCP server](https://socialscraper.ai/networks/youtube?utm_source=github) |
+
+Also Facebook, Threads, Pinterest, Bluesky, Mastodon, Telegram, Discord, Twitch, Snapchat, Truth Social and Hacker News: [all 17 networks](https://socialscraper.ai/networks?utm_source=github). To write to your own accounts, or read your own inbox, you need another server.
 
 ## Skills
 
@@ -38,8 +53,6 @@ grok plugin install vadympetryshyn/social-scraper --trust
 **OpenClaw**: the same skills are on [ClawHub](https://clawhub.ai/vadympetryshyn): `openclaw skills install @vadympetryshyn/social-scraper`. The MCP server beside them: [how](https://socialscraper.ai/connect/openclaw?utm_source=github).
 
 **Grok Bot**: [connect Social Scraper](https://socialscraper.ai/connect/grok-bot?utm_source=github), then add a ready bot: [Rival Ads Digest](https://x.ai/bot/HZXhbfbKlLR7lxbA-qOiz), [Viral Video Watch](https://x.ai/bot/x1106W84DY9aggel8l_kr), [Brand Mention Watch](https://x.ai/bot/dkoR8eV-drHxkl_dA8-IO), [Reddit Buyer Watch](https://x.ai/bot/_t1CRNQi3pM5T8MsMrNXu) or [Creator Finder](https://x.ai/bot/EopS46ckPFxfFsij1uC7b).
-
-Claude, ChatGPT and other assistants need no install: connect `https://api.socialscraper.ai/mcp` ([how](https://socialscraper.ai/docs/mcp?utm_source=github)).
 
 **Cline**: run these two. In the menu that opens choose Authorize OAuth, then social-scraper, and sign in in your browser.
 
