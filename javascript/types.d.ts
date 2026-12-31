@@ -795,6 +795,8 @@ export interface Calls {
     region?: string | null;
     /** A city or country, for LinkedIn jobs and people. */
     location?: string | null;
+    /** With `profiles` on LinkedIn: only people who work there now, by the company's name as LinkedIn writes it, such as Starcom Poland. With words such as CEO or managing director, its head. */
+    company?: string | null;
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
     /** The networks to search, such as x,bluesky. Left out: those where a search is cheap, about 35 credits for all of them. */
@@ -950,6 +952,8 @@ export interface Calls {
     region?: string | null;
     /** A city or country, for LinkedIn jobs and people. */
     location?: string | null;
+    /** With `profiles` on LinkedIn: only people who work there now, by the company's name as LinkedIn writes it, such as Starcom Poland. With words such as CEO or managing director, its head. */
+    company?: string | null;
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
     network: Network;

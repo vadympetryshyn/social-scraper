@@ -36,6 +36,7 @@ class Client(Caller):
         no_replies: bool | None = None,
         region: str | None = None,
         location: str | None = None,
+        company: str | None = None,
         max_age_s: int | None = None,
         networks: list[Network] | None | list[str] = None,
         limit: int | None = None,
@@ -70,6 +71,8 @@ class Client(Caller):
         no_replies: Leave replies out.
         region: Two-letter country code, where the network applies it itself.
         location: A city or country, for LinkedIn jobs and people.
+        company: With `profiles` on LinkedIn: only people who work there now, by the company's name as LinkedIn writes it, such as Starcom
+            Poland. With words such as CEO or managing director, its head.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
             anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         networks: The networks to search, such as x,bluesky. Left out: those where a search is cheap, about 35 credits for all of them.
@@ -80,8 +83,8 @@ class Client(Caller):
             "query": query, "kind": kind, "sort": sort, "since": since, "until": until, "language": language, "media": media,
             "min_views": min_views, "min_likes": min_likes, "min_comments": min_comments, "min_followers": min_followers,
             "max_followers": max_followers, "author": author, "community": community, "no_replies": no_replies, "region":
-            region, "location": location, "max_age_s": max_age_s, "networks": networks, "limit": limit, "max_credits":
-            max_credits,
+            region, "location": location, "company": company, "max_age_s": max_age_s, "networks": networks, "limit": limit,
+            "max_credits": max_credits,
         }
         return self._call("GET", "/v1/search/many", given)
 
@@ -308,6 +311,7 @@ class Client(Caller):
         no_replies: bool | None = None,
         region: str | None = None,
         location: str | None = None,
+        company: str | None = None,
         max_age_s: int | None = None,
         limit: int | None = None,
         cursor: str | None = None,
@@ -341,6 +345,8 @@ class Client(Caller):
         no_replies: Leave replies out.
         region: Two-letter country code, where the network applies it itself.
         location: A city or country, for LinkedIn jobs and people.
+        company: With `profiles` on LinkedIn: only people who work there now, by the company's name as LinkedIn writes it, such as Starcom
+            Poland. With words such as CEO or managing director, its head.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
             anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         limit: Most items to return. A page may hold fewer.
@@ -350,7 +356,8 @@ class Client(Caller):
             "query": query, "kind": kind, "sort": sort, "since": since, "until": until, "language": language, "media": media,
             "min_views": min_views, "min_likes": min_likes, "min_comments": min_comments, "min_followers": min_followers,
             "max_followers": max_followers, "author": author, "community": community, "no_replies": no_replies, "region":
-            region, "location": location, "max_age_s": max_age_s, "network": network, "limit": limit, "cursor": cursor,
+            region, "location": location, "company": company, "max_age_s": max_age_s, "network": network, "limit": limit,
+            "cursor": cursor,
         }
         return self._call("GET", "/v1/search", given)
 
