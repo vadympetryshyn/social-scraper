@@ -69,7 +69,7 @@ class Client(Caller):
         community: Only inside this subreddit, channel or group: its name or URL.
         no_replies: Leave replies out.
         region: Two-letter country code, where the network applies it itself.
-        location: A city or country, for LinkedIn jobs.
+        location: A city or country, for LinkedIn jobs and people.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
             anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         networks: The networks to search, such as x,bluesky. Left out: those where a search is cheap, about 35 credits for all of them.
@@ -93,7 +93,7 @@ class Client(Caller):
         completeness: Literal["fast", "full"] | None = None,
         max_age_s: int | None = None,
     ) -> GetProfileAnswer:
-        """A person, company, channel or community: name, bio, avatar, counts, links.
+        """A person, company, channel or community: name, bio, avatar, counts, links. A TikTok sound's link (tiktok.com/music/…) gives the sound: its author and how many videos use it.
 
         target: A URL, or a @handle together with `network`.
         network: Needed only when `target` is not a URL.
@@ -140,7 +140,7 @@ class Client(Caller):
         cursor: str | None = None,
         max_age_s: int | None = None,
     ) -> ListPostsAnswer:
-        """A profile's or community's posts with text, media and metrics. What a person answered others is not among them: ask for it with `kind=replies`, where the network shows it.
+        """A profile's or community's posts with text, media and metrics. What a person answered others is not among them: ask for it with `kind=replies`, where the network shows it. A TikTok sound's link (tiktok.com/music/…) lists the videos made with it.
 
         target: A URL, or a @handle together with `network`.
         network: Needed only when `target` is not a URL.
@@ -215,8 +215,9 @@ class Client(Caller):
 
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
-        parent: The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, whose lists
-            give only how many there are (Instagram's not even that); on Bluesky, those its list leaves out, past ten levels or 200 answers.
+        parent: The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, Facebook, whose
+            lists give only how many there are (Instagram's not even that); on Bluesky, those its list leaves out, past ten levels or 200
+            answers.
         sort: `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat.
         limit: Most items to return. A page may hold fewer.
         total: So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of
@@ -253,9 +254,9 @@ class Client(Caller):
         kind: `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the
             time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads,
             paid by the person received. Of a verified Instagram account with more than about 4,000 followers Instagram shows only some 50
-            of them, whatever the `limit`: `verified` and `followers` in its profile tell. Threads gives its lists only so, and slowly: the
-            answer may take an hour. `likers` and `reposters`: the people who liked a post, or passed it on, with `target` the post's link:
-            both on Bluesky and Mastodon, `reposters` on X (X shows its likes to no one).
+            of them, whatever the `limit`: `verified` and `followers` in its profile tell. Threads gives some twenty people a page, a whole
+            list some 300 a minute. `likers` and `reposters`: the people who liked a post, or passed it on, with `target` the post's link:
+            both on Bluesky and Mastodon, `likers` on Instagram (its first 100 or so), `reposters` on X (X shows its likes to no one).
         query: Only the people of the list whose handle or name matches. Only on Instagram, which searches the followers of an account of up
             to about 10,000 and refuses a larger one free of charge; the people an account follows are always searched. A search may give
             only its first 5 matches.
@@ -339,7 +340,7 @@ class Client(Caller):
         community: Only inside this subreddit, channel or group: its name or URL.
         no_replies: Leave replies out.
         region: Two-letter country code, where the network applies it itself.
-        location: A city or country, for LinkedIn jobs.
+        location: A city or country, for LinkedIn jobs and people.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
             anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         limit: Most items to return. A page may hold fewer.
@@ -358,16 +359,18 @@ class Client(Caller):
         network: Network,
         *,
         region: str | None = None,
-        kind: Literal["growing", "seasonal", "top_month", "top_year"] | None = None,
+        kind: Literal["growing", "seasonal", "top_month", "top_year", "top_ads"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
         max_age_s: int | None = None,
     ) -> GetTrendingAnswer:
-        """What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. What is trending in a subject is a search.
+        """What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. What is trending in a subject is a search. TikTok's `kind=top_ads`: the ads it ranks best in a country.
 
         region: Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv.
         kind: Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the
-            last month or year. Left out: `growing`, what is searched ever more.
+            last month or year. Left out: `growing`, what is searched ever more. TikTok's `top_ads`: the ads its Creative Center ranks best
+            in the country over the last 30 days, about 20 a page, each with its brand, industry, aim, budget level, likes, video and where
+            its clicks stand among ads (`ctr_top_percent`); no word narrows them.
         limit: Most items to return. A page may hold fewer.
         cursor: From the previous answer: goes on after it.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always

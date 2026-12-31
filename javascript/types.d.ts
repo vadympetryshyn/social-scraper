@@ -789,7 +789,7 @@ export interface Calls {
     no_replies?: boolean;
     /** Two-letter country code, where the network applies it itself. */
     region?: string | null;
-    /** A city or country, for LinkedIn jobs. */
+    /** A city or country, for LinkedIn jobs and people. */
     location?: string | null;
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
@@ -800,7 +800,7 @@ export interface Calls {
     /** Refused, free, when its quote is more than this. */
     max_credits?: number;
   }): Promise<ManyAnswer>;
-  /** A person, company, channel or community: name, bio, avatar, counts, links. */
+  /** A person, company, channel or community: name, bio, avatar, counts, links. A TikTok sound's link (tiktok.com/music/…) gives the sound: its author and how many videos use it. */
   getProfile(question: {
     /** A URL, or a @handle together with `network`. */
     target: string;
@@ -821,7 +821,7 @@ export interface Calls {
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetProfilesAnswer>;
-  /** A profile's or community's posts with text, media and metrics. What a person answered others is not among them: ask for it with `kind=replies`, where the network shows it. */
+  /** A profile's or community's posts with text, media and metrics. What a person answered others is not among them: ask for it with `kind=replies`, where the network shows it. A TikTok sound's link (tiktok.com/music/…) lists the videos made with it. */
   listPosts(question: {
     /** A URL, or a @handle together with `network`. */
     target: string;
@@ -863,7 +863,7 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, whose lists give only how many there are (Instagram's not even that); on Bluesky, those its list leaves out, past ten levels or 200 answers. */
+    /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, Facebook, whose lists give only how many there are (Instagram's not even that); on Bluesky, those its list leaves out, past ten levels or 200 answers. */
     parent?: string | null;
     /** `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat. */
     sort?: "top" | "new";
@@ -884,7 +884,7 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads, paid by the person received. Of a verified Instagram account with more than about 4,000 followers Instagram shows only some 50 of them, whatever the `limit`: `verified` and `followers` in its profile tell. Threads gives its lists only so, and slowly: the answer may take an hour. `likers` and `reposters`: the people who liked a post, or passed it on, with `target` the post's link: both on Bluesky and Mastodon, `reposters` on X (X shows its likes to no one). */
+    /** `follower_ids` and `following_ids`: the accounts' ids alone, thousands a page, on X; on Bluesky `following_ids`, each with the time and the record of the follow. `all_followers` and `all_following`: the whole list in one answer, on Instagram and Threads, paid by the person received. Of a verified Instagram account with more than about 4,000 followers Instagram shows only some 50 of them, whatever the `limit`: `verified` and `followers` in its profile tell. Threads gives some twenty people a page, a whole list some 300 a minute. `likers` and `reposters`: the people who liked a post, or passed it on, with `target` the post's link: both on Bluesky and Mastodon, `likers` on Instagram (its first 100 or so), `reposters` on X (X shows its likes to no one). */
     kind?: "followers" | "following" | "follower_ids" | "following_ids" | "all_followers" | "all_following" | "likers" | "reposters";
     /** Only the people of the list whose handle or name matches. Only on Instagram, which searches the followers of an account of up to about 10,000 and refuses a larger one free of charge; the people an account follows are always searched. A search may give only its first 5 matches. */
     query?: string | null;
@@ -944,7 +944,7 @@ export interface Calls {
     no_replies?: boolean;
     /** Two-letter country code, where the network applies it itself. */
     region?: string | null;
-    /** A city or country, for LinkedIn jobs. */
+    /** A city or country, for LinkedIn jobs and people. */
     location?: string | null;
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
@@ -954,13 +954,13 @@ export interface Calls {
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
   }): Promise<SearchAnswer>;
-  /** What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. What is trending in a subject is a search. */
+  /** What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. What is trending in a subject is a search. TikTok's `kind=top_ads`: the ads it ranks best in a country. */
   getTrending(question: {
     network: Network;
     /** Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv. */
     region?: string | null;
-    /** Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the last month or year. Left out: `growing`, what is searched ever more. */
-    kind?: "growing" | "seasonal" | "top_month" | "top_year" | null;
+    /** Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the last month or year. Left out: `growing`, what is searched ever more. TikTok's `top_ads`: the ads its Creative Center ranks best in the country over the last 30 days, about 20 a page, each with its brand, industry, aim, budget level, likes, video and where its clicks stand among ads (`ctr_top_percent`); no word narrows them. */
+    kind?: "growing" | "seasonal" | "top_month" | "top_year" | "top_ads" | null;
     /** Most items to return. A page may hold fewer. */
     limit?: number;
     /** From the previous answer: goes on after it. */
