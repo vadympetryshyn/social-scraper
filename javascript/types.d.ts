@@ -237,6 +237,10 @@ export interface Description {
   /** What the video is, what happens in it and its tone. */
   summary: string;
   scenes: Scene[];
+  /** The user's ask of the video, as it was sent in `question`. */
+  question: string | null;
+  /** The model's answer to `question`, from the whole video seen and heard. */
+  answer: string | null;
 }
 
 export interface Error {
@@ -863,7 +867,7 @@ export interface Calls {
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, Facebook, whose lists give only how many there are (Instagram's not even that); on Bluesky, those its list leaves out, past ten levels or 200 answers. */
+    /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, Facebook, whose lists give only how many there are (X's the first ones too, Instagram's not even the number); on Bluesky, those its list leaves out, past ten levels or 200 answers. */
     parent?: string | null;
     /** `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat. */
     sort?: "top" | "new";
@@ -979,7 +983,7 @@ export interface Calls {
     /** Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the video's length (`duration_s`). */
     max_credits?: number | null;
   }): Promise<GetTranscriptAnswer>;
-  /** A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour: stills cut after the file take none, but the file after stills takes it again, for stills come from a lighter copy. With `describe`, its price takes the length in. */
+  /** A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it, and answers the user's own `question` of it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour: stills cut after the file take none, but the file after stills takes it again, for stills come from a lighter copy. With `describe`, its price takes the length in. */
   getVideo(question: {
     /** The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat. */
     target: string;
@@ -995,6 +999,8 @@ export interface Calls {
     frames?: number | null;
     /** Have a model watch the whole video with its sound and tell it: a summary and, scene by scene, what is seen, the text on screen and the sound; its speech written down too when it has no captions. 25 credits a started minute, videos up to 60 minutes. */
     describe?: boolean;
+    /** What the user wants of this video, in their words with what the conversation knows (what to look for, list, extract or judge): the model that watches it whole answers exactly that in `description.answer`. Implies describe, at its price; the same ask again is free while kept. Ask a new one only when the description you have does not answer it. */
+    question?: string | null;
     /** When the video has no captions, recognise its speech: 10 credits a started minute, nothing when nobody speaks. `describe` writes the speech down by itself. */
     listen?: boolean;
     /** Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the video's length (`duration_s`). */

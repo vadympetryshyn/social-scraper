@@ -263,6 +263,10 @@ class Description(TypedDict):
     #: What the video is, what happens in it and its tone.
     summary: str
     scenes: list[Scene]
+    #: The user's ask of the video, as it was sent in `question`.
+    question: str | None
+    #: The model's answer to `question`, from the whole video seen and heard.
+    answer: str | None
 
 
 class Error(TypedDict):

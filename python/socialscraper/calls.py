@@ -216,8 +216,8 @@ class Client(Caller):
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
         parent: The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, Facebook, whose
-            lists give only how many there are (Instagram's not even that); on Bluesky, those its list leaves out, past ten levels or 200
-            answers.
+            lists give only how many there are (X's the first ones too, Instagram's not even the number); on Bluesky, those its list leaves
+            out, past ten levels or 200 answers.
         sort: `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat.
         limit: Most items to return. A page may hold fewer.
         total: So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of
@@ -409,10 +409,11 @@ class Client(Caller):
         to_s: float | None = None,
         frames: int | None = None,
         describe: bool | None = None,
+        question: str | None = None,
         listen: bool | None = None,
         max_credits: int | None = None,
     ) -> GetVideoAnswer:
-        """A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour: stills cut after the file take none, but the file after stills takes it again, for stills come from a lighter copy. With `describe`, its price takes the length in.
+        """A post's video to be understood: its captions and still frames, as many as you ask for; with `describe`, a model watches it whole and tells it, and answers the user's own `question` of it. The file itself comes with `get_media`. A YouTube, TikTok or Truth Social video longer than a minute adds 10 credits for each started minute after the first, once an hour: stills cut after the file take none, but the file after stills takes it again, for stills come from a lighter copy. With `describe`, its price takes the length in.
 
         target: The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat.
         network: Needed only when `target` is not a URL.
@@ -423,6 +424,9 @@ class Client(Caller):
         frames: Exactly so many stills, spread evenly, in place of `every_s`. 0: none.
         describe: Have a model watch the whole video with its sound and tell it: a summary and, scene by scene, what is seen, the text on
             screen and the sound; its speech written down too when it has no captions. 25 credits a started minute, videos up to 60 minutes.
+        question: What the user wants of this video, in their words with what the conversation knows (what to look for, list, extract or
+            judge): the model that watches it whole answers exactly that in `description.answer`. Implies describe, at its price; the same
+            ask again is free while kept. Ask a new one only when the description you have does not answer it.
         listen: When the video has no captions, recognise its speech: 10 credits a started minute, nothing when nobody speaks. `describe`
             writes the speech down by itself.
         max_credits: Refused, free, when the answer would cost more than this: the error's `details` say the whole price (`quote`) and the
@@ -430,7 +434,7 @@ class Client(Caller):
         """
         given = {
             "target": target, "network": network, "every_s": every_s, "from_s": from_s, "to_s": to_s, "frames": frames,
-            "describe": describe, "listen": listen, "max_credits": max_credits,
+            "describe": describe, "question": question, "listen": listen, "max_credits": max_credits,
         }
         return self._call("GET", "/v1/video", given)
 
