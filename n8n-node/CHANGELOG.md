@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.4
+## 0.1.5
 
 - The Alert resource is called Monitor, as on the site; workflows made before keep working unchanged.
 

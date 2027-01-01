@@ -106,11 +106,11 @@ export const resourceProperty: INodeProperties = {
 	default: 'post',
 	options: [
 		{ name: 'Account', value: 'account' },
-		{ name: 'Monitor', value: 'alert' },
 		{ name: 'Batch', value: 'batch' },
 		{ name: 'Comment', value: 'comment' },
 		{ name: 'Follower', value: 'follower' },
 		{ name: 'Job', value: 'job' },
+		{ name: 'Monitor', value: 'alert' },
 		{ name: 'Post', value: 'post' },
 		{ name: 'Profile', value: 'profile' },
 		{ name: 'Search', value: 'search' },
