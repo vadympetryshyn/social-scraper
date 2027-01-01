@@ -64,6 +64,11 @@ export const calls = {
     "method": "GET",
     "path": "/v1/usage"
   },
+  "createTopUpLink": {
+    "method": "POST",
+    "path": "/v1/top-up-links",
+    "body": true
+  },
   "createBatch": {
     "method": "POST",
     "path": "/v1/batches",

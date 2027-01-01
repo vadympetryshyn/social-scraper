@@ -323,7 +323,7 @@ class Client(Caller):
         limit: int | None = None,
         cursor: str | None = None,
     ) -> SearchAnswer:
-        """Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can.
+        """Posts, profiles, communities, hashtags, comments, jobs or ads that match words: what real people say, ask, recommend or complain about on any subject, trade or place, in their own words, also when the user names no network. For problems worth solving or a business idea: `kind=communities`, then `list_posts` with `sort=top` and the comments; a report of them every week is `create_alert` with `watch=problems`. Narrowed by date, language, media, views, likes, comments, followers, author or community where the network can.
 
         query: Words, an "exact phrase", -word or a #hashtag; OR between them finds posts with any of them ("open weights" OR n8n). Threads,
             Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for
@@ -484,6 +484,13 @@ class Client(Caller):
     def get_usage(self) -> Usage:
         """Credits left, and each day's calls, credits and failures of the last 30 days by operation. Free."""
         return self._call("GET", "/v1/usage")
+
+    def create_top_up_link(self, dollars: int) -> TopUpLinkAnswer:
+        """A page to add credits on, for whoever pays: no sign-in. It charges nothing by itself. The same sum asked again gives the same page while it stands open, 23 hours. See the new balance in `get_usage`. Free.
+
+        dollars: What the page asks for. 1,000 credits a dollar, and more from $50.
+        """
+        return self._call("POST", "/v1/top-up-links", None, {k: v for k, v in {"dollars": dollars}.items() if v is not KEEP})
 
     def create_batch(
         self,

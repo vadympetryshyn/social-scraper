@@ -11,7 +11,7 @@ __all__ = [
     "GetVideoAnswer", "Interest", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer",
     "ManyAnswer", "Media", "Meta", "Metrics", "Missing", "Named", "Number", "Offer", "Page", "PlaceOut", "Point", "Post", "PostFiles",
     "Preview", "PreviewAnswer", "Previewed", "Problem", "Profile", "Quote", "Reach", "Relation", "Sample", "Scene", "SearchAnswer",
-    "Segment", "Spent", "TestAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
+    "Segment", "Spent", "TestAnswer", "TopUpLink", "TopUpLinkAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
 ]
 
 Network = Literal[
@@ -794,6 +794,22 @@ class Spent(TypedDict):
 class TestAnswer(TypedDict):
     #: One for each of the alert's channels.
     data: list[Tried]
+
+
+class TopUpLink(TypedDict):
+    #: Stripe's payment page. Give it to who pays: they need no account here, and type their own email for the invoice.
+    url: str
+    #: What it asks for, before any tax. A first top-up's discount, where the account has one, is taken off.
+    amount_usd: float
+    #: What comes to this account once it is paid.
+    credits: int
+    expires_at: str
+    #: True: an earlier link of this account at a discount was closed for this one.
+    replaced: bool
+
+
+class TopUpLinkAnswer(TypedDict):
+    data: TopUpLink
 
 
 class Transcript(TypedDict):

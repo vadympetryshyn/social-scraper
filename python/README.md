@@ -24,4 +24,4 @@ for post in client.each("list_posts", "https://www.instagram.com/nike", kind="re
 - **Webhooks.** `verify_webhook(secret, headers, body)` gives the event, or raises `ValueError` when we did not send it.
 - A value that is not known is `None`, never 0; `answer["meta"]["missing"]` says why.
 
-[Get a key](https://socialscraper.ai/dashboard/keys) · [API reference](https://socialscraper.ai/docs/api) · [Prices](https://socialscraper.ai/pricing)
+[Get a key](https://socialscraper.ai/dashboard/keys) · [A key for an AI agent, by email](https://socialscraper.ai/auth.md) · [API reference](https://socialscraper.ai/docs/api) · [Prices](https://socialscraper.ai/pricing)

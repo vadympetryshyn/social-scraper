@@ -36,8 +36,8 @@ On a schedule: ask for the time since the last run, not more, and tell the perso
 
 ## Before the first call
 
-- `SOCIALSCRAPER_API_KEY` holds a key (`ssk_...`). The key is missing: ask the person to make one at https://socialscraper.ai/signup?utm_source=skills (100 credits free, no card) and to set it. Never print the key, put it in a file or send it anywhere else.
-- Calls cost credits, most of them 2 to 10, by network. An empty or failed answer is free. `GET /v1/usage` (free) says how many are left.
+- `SOCIALSCRAPER_API_KEY` holds a key (`ssk_...`). The key is missing: ask the person to make one at https://socialscraper.ai/signup?utm_source=skills (100 credits free, no card) and to set it. Or, on their yes, get it yourself with the address they name: https://socialscraper.ai/auth.md, two calls and a code from their mailbox, no browser. Never print the key, put it in a file or send it anywhere else.
+- Calls cost credits, most of them 2 to 10, by network. An empty or failed answer is free. `GET /v1/usage` (free) says how many are left. They ran out: `POST /v1/top-up-links` with `{"dollars": 10}` (free) gives a payment page to hand to the person; paying is theirs, no sign-in needed.
 
 ## A call
 

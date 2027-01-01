@@ -25,4 +25,4 @@ for await (const post of client.each('listPosts', { target: 'https://www.instagr
 - **Webhooks.** `verifyWebhook(secret, headers, body)` gives the event, or throws when we did not send it.
 - A value that is not known is `null`, never 0; `answer.meta.missing` says why.
 
-[Get a key](https://socialscraper.ai/dashboard/keys) · [API reference](https://socialscraper.ai/docs/api) · [Prices](https://socialscraper.ai/pricing)
+[Get a key](https://socialscraper.ai/dashboard/keys) · [A key for an AI agent, by email](https://socialscraper.ai/auth.md) · [API reference](https://socialscraper.ai/docs/api) · [Prices](https://socialscraper.ai/pricing)

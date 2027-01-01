@@ -761,6 +761,22 @@ export interface TestAnswer {
   data: Tried[];
 }
 
+export interface TopUpLink {
+  /** Stripe's payment page. Give it to who pays: they need no account here, and type their own email for the invoice. */
+  url: string;
+  /** What it asks for, before any tax. A first top-up's discount, where the account has one, is taken off. */
+  amount_usd: number;
+  /** What comes to this account once it is paid. */
+  credits: number;
+  expires_at: string;
+  /** True: an earlier link of this account at a discount was closed for this one. */
+  replaced: boolean;
+}
+
+export interface TopUpLinkAnswer {
+  data: TopUpLink;
+}
+
 export interface Transcript {
   /** False: the video was listened to and no words are said in it. */
   speech: boolean;
@@ -1004,7 +1020,7 @@ export interface Calls {
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetRelationAnswer>;
-  /** Posts, profiles, communities, hashtags, comments, jobs or ads that match words, narrowed by date, language, media, views, likes, comments, followers, author or community where the network can. */
+  /** Posts, profiles, communities, hashtags, comments, jobs or ads that match words: what real people say, ask, recommend or complain about on any subject, trade or place, in their own words, also when the user names no network. For problems worth solving or a business idea: `kind=communities`, then `list_posts` with `sort=top` and the comments; a report of them every week is `create_alert` with `watch=problems`. Narrowed by date, language, media, views, likes, comments, followers, author or community where the network can. */
   search(question: {
     /** Words, an "exact phrase", -word or a #hashtag; OR between them finds posts with any of them ("open weights" OR n8n). Threads, Instagram, TikTok and Pinterest also list posts that hold only some of the words: put each in quotes, as in "refund" "scam", for only those that hold them all. On X, Reddit, Bluesky and YouTube the network's own operators pass through, such as `from:name` on X (`quoted_tweet_id:<post id>`: the posts that quote it) or `subreddit:name` on Reddit. */
     query: string;
@@ -1117,6 +1133,11 @@ export interface Calls {
   }): Promise<JobAnswer>;
   /** Credits left, and each day's calls, credits and failures of the last 30 days by operation. Free. */
   getUsage(): Promise<Usage>;
+  /** A page to add credits on, for whoever pays: no sign-in. It charges nothing by itself. The same sum asked again gives the same page while it stands open, 23 hours. See the new balance in `get_usage`. Free. */
+  createTopUpLink(question: {
+    /** What the page asks for. 1,000 credits a dollar, and more from $50. */
+    dollars: number;
+  }): Promise<TopUpLinkAnswer>;
   /** One operation over up to 100 targets, read a few at a time while you do something else. Each target costs what its own call costs, and the whole no more than the quote in the answer. Refused, free, when the quote is over `max_credits` or your balance. */
   createBatch(question: {
     /** What to do with each target. `get_transcript` gives captions only, never recognised speech, so that the quote holds. */
