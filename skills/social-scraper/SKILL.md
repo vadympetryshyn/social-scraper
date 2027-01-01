@@ -55,7 +55,7 @@ curl -sG https://api.socialscraper.ai/v1/posts -H "Authorization: Bearer $SOCIAL
 | One post | `/v1/post` | |
 | What people replied | `/v1/comments` | `total=100`, `sort=top` or `new`, `parent=<comment id>` for the answers to one |
 | Who follows them, whom they follow | `/v1/connections` | `kind=followers` or `following`; `follower_ids` for 5,000 ids a page (X); `query=ann` to find a name in the list (Instagram); `kind=all_followers` or `all_following` for the whole list in one answer (Instagram, Threads), paid by the person: on Instagram 1,400 or 210 credits per 1,000, on Threads 1,900, where the answer may take an hour; `limit` (25 to 10,000, 1,000 when left out) is the most people you pay for |
-| Does A follow B, and B follow A | `/v1/relation` | `other=@b` (X, Bluesky) |
+| Does A follow B, and B follow A | `/v1/relation` | `other=@b` (X, Instagram, Bluesky) |
 | Who talks about something | `/v1/search?query=...&network=...` | `kind`, `sort`, `since`, `until`, `language`, `min_views`, `min_likes`, `min_comments`, `author`, `community` |
 | Accounts on a subject, of a size | `/v1/search?kind=profiles&query=...&network=...` | `min_followers=1000&max_followers=50000`, where the network's search shows how many follow; `kind=communities` for groups and servers |
 | What one account said about something | `/v1/search?query=...&network=...&author=<handle or URL>` | `since`, `cursor` for older posts; `meta.filters.reached` says how far back it read. Use this, not `/v1/posts` read by hand |

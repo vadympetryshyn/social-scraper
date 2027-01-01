@@ -159,12 +159,14 @@ class Client(Caller):
             day, give `since`. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive
             kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`:
             an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received.
-        sort: `top` is for YouTube channels, Twitch, X communities, Reddit communities (the most upvoted of all time) and Hacker News's
-            lists (news.ycombinator.com/ask, /show, /best…: the site's own order), `hot` for Reddit communities: what rises there now; for
-            the last day's posts, sort=new with `since`. For a Facebook page's ads (kind=ads): `popular` the most shown first, in the
-            library's own order by a count it does not give; `longest_running` those that ran longest first, among the first pages read in
-            that order (`meta.order`: among_read). Neither proves what an ad earned.
-        since: Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new.
+        sort: `top` is for YouTube channels, Twitch, X communities, Reddit communities (the most upvoted of all time, or of the days since
+            `since`) and Hacker News's lists (news.ycombinator.com/ask, /show, /best…: the site's own order), `hot` for Reddit communities:
+            what rises there now. What mattered in a Reddit community over a day or a week is sort=top with `since`: the newest have no
+            votes yet. For a Facebook page's ads (kind=ads): `popular` the most shown first, in the library's own order by a count it does
+            not give; `longest_running` those that ran longest first, among the first pages read in that order (`meta.order`: among_read).
+            Neither proves what an ad earned.
+        since: Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new, and with sort=top for a Reddit
+            community and a Twitch channel's clips (kind=shorts).
         until: Only what was posted before this day or moment (UTC). Goes with sort=new. Newer pages are read on the way and paid, up to
             `max_credits`: `meta.reached` says how far back it came.
         limit: Most items to return: 20 when left out and 100 at most. A page may hold fewer. With kind=all_posts: the most posts to pay
@@ -280,11 +282,12 @@ class Client(Caller):
         return self._call("GET", "/v1/connections", given)
 
     def get_relation(self, target: str, other: str, *, network: Network | None = None, max_age_s: int | None = None) -> GetRelationAnswer:
-        """Whether one account follows another, and whether it is followed back. Only on X, Bluesky.
+        """Whether one account follows another, and whether it is followed back. On Instagram about 2 followers in 100 come back as `false`: before you say that somebody unfollowed, ask again some minutes later with `max_age_s=0`. Only on X, Instagram, Bluesky.
 
         target: A URL, or a @handle together with `network`.
         network: Needed only when `target` is not a URL.
-        other: The second account: a URL, or a @handle on the same network. On X an account's number goes as x.com/i/user/<number>.
+        other: The second account: a URL, or a @handle on the same network. On X an account's number goes as x.com/i/user/<number>. On
+            Instagram it must be a public account; `target` may be a private one.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
             anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """

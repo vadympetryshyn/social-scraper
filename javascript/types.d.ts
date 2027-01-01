@@ -887,9 +887,9 @@ export interface Calls {
     network?: Network | null;
     /** Left out: its posts. `replies`: what a person answered others, on X, Threads, Bluesky, Reddit, Mastodon, Hacker News and Truth Social. `reposts`: the videos of others a TikTok account passed on; on Threads and Bluesky, the posts of others an account reposted, each with the original. `reels`: only an Instagram account's reels, each with its plays. `videos`, `shorts`, `streams`: only a YouTube channel's full videos, its Shorts, or its live streams, past and now; on Twitch a channel's highlights and uploads, its clips, or its past broadcasts, sort=top the most watched first; `videos` too: a Truth Social or Bluesky account's posts with a video. `community_posts`: a YouTube channel's posts of its Posts tab: text, images, polls, a shared video. `media`, `highlights`: an X account's Media tab (its posts with images or videos) and its Highlights tab; on Instagram `highlights` is every story an account keeps in its highlights, `stories` its stories of the last 24 hours, `tagged` the posts others tagged it in. `ads`: the ads a Facebook page runs or ran, from the Ad Library; for its new ones, those started since a day, give `since`. `archived_posts`, `archived_replies`: what a person on Reddit posted, or commented, as an outside archive kept it when it was written: also what was removed or deleted later, or hidden from their page. A community's too. `all_posts`: an Instagram or LinkedIn account's posts in one answer, far past the first ones LinkedIn shows, paid by the post received. */
     kind?: "replies" | "reposts" | "reels" | "videos" | "shorts" | "streams" | "ads" | "archived_posts" | "archived_replies" | "all_posts" | "community_posts" | "media" | "highlights" | "stories" | "tagged" | null;
-    /** `top` is for YouTube channels, Twitch, X communities, Reddit communities (the most upvoted of all time) and Hacker News's lists (news.ycombinator.com/ask, /show, /best…: the site's own order), `hot` for Reddit communities: what rises there now; for the last day's posts, sort=new with `since`. For a Facebook page's ads (kind=ads): `popular` the most shown first, in the library's own order by a count it does not give; `longest_running` those that ran longest first, among the first pages read in that order (`meta.order`: among_read). Neither proves what an ad earned. */
+    /** `top` is for YouTube channels, Twitch, X communities, Reddit communities (the most upvoted of all time, or of the days since `since`) and Hacker News's lists (news.ycombinator.com/ask, /show, /best…: the site's own order), `hot` for Reddit communities: what rises there now. What mattered in a Reddit community over a day or a week is sort=top with `since`: the newest have no votes yet. For a Facebook page's ads (kind=ads): `popular` the most shown first, in the library's own order by a count it does not give; `longest_running` those that ran longest first, among the first pages read in that order (`meta.order`: among_read). Neither proves what an ad earned. */
     sort?: "new" | "top" | "hot" | "popular" | "longest_running";
-    /** Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new. */
+    /** Only what was posted from this day or moment (UTC) on, such as 2026-03-01. Goes with sort=new, and with sort=top for a Reddit community and a Twitch channel's clips (kind=shorts). */
     since?: string | null | Date;
     /** Only what was posted before this day or moment (UTC). Goes with sort=new. Newer pages are read on the way and paid, up to `max_credits`: `meta.reached` says how far back it came. */
     until?: string | null | Date;
@@ -957,13 +957,13 @@ export interface Calls {
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<ListConnectionsAnswer>;
-  /** Whether one account follows another, and whether it is followed back. Only on X, Bluesky. */
+  /** Whether one account follows another, and whether it is followed back. On Instagram about 2 followers in 100 come back as `false`: before you say that somebody unfollowed, ask again some minutes later with `max_age_s=0`. Only on X, Instagram, Bluesky. */
   getRelation(question: {
     /** A URL, or a @handle together with `network`. */
     target: string;
     /** Needed only when `target` is not a URL. */
     network?: Network | null;
-    /** The second account: a URL, or a @handle on the same network. On X an account's number goes as x.com/i/user/<number>. */
+    /** The second account: a URL, or a @handle on the same network. On X an account's number goes as x.com/i/user/<number>. On Instagram it must be a public account; `target` may be a private one. */
     other: string;
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
