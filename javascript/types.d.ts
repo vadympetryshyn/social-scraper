@@ -752,6 +752,8 @@ export interface Trend {
   posts: number | null;
   /** How many times its posts were seen in all, where the network counts it (TikTok's hashtags), or for a theme, the views of its posts read. */
   views: number | null;
+  /** For a theme on a network that counts no views, the likes of its posts read; points on Reddit and Hacker News. */
+  likes: number | null;
   /** Its change over the window in percent, where the network measures it. */
   growth: number | null;
   /** Where it stands, only where the network measures it. */
@@ -760,7 +762,7 @@ export interface Trend {
   industry: string[];
   /** Its popularity day by day over the window, oldest first, where the network gives it. */
   curve: Point[];
-  /** Views an hour since posting: the median of a theme's posts read, or of the one post. */
+  /** Views an hour since posting, where the network counts views: the median of a theme's posts read, or of the one post. */
   speed: number | null;
   /** When its newest post read was posted. */
   latest_at: string | null;
@@ -1017,7 +1019,7 @@ export interface Calls {
     network: Network;
     /** Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv. */
     region?: string | null;
-    /** What is trending in a subject (on Instagram, TikTok): its words, as people write them (AI, skincare, n8n). The network's most seen posts of the last 7 days for them, grouped into the themes people post about now, each with a summary, its posts' numbers (counted over the posts read, not the whole network), how fast they are seen, a shared hashtag or sound, and its 3 fastest posts; then sounds many of them use. With `region` (TikTok), only posts made in that country. */
+    /** What is trending in a subject (on Bluesky, Hacker News, Instagram, LinkedIn, Reddit, Threads, TikTok, X, YouTube): its words, as people write them (AI, skincare, n8n). The network's most seen posts of the last 7 days for them, grouped into the themes people post about now, each with a summary, its posts' numbers (counted over the posts read, not the whole network), how fast they are seen, a shared hashtag or sound, and its 3 fastest posts; then sounds many of them use. With `region` (TikTok), only posts made in that country. */
     query?: string | null;
     /** Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the last month or year. Left out: `growing`, what is searched ever more. TikTok's lists: left out, `hashtags`: the hashtags its Creative Center ranks in the country over the last 7 days, overall and in 15 industries, each with its posts, views, growth, stage, daily curve, industries and top creators; TikTok ranks them once a day, so the answer is of its latest ranking (`fetched_at` its time) and `max_age_s` does not apply. `videos`: the videos its feed shows a new visitor in the country now, of the last two weeks. `top_ads`: the ads its Creative Center ranks best in the country over the last 30 days, about 20 a page, each with its brand, industry, aim, budget level, likes, video and where its clicks stand among ads (`ctr_top_percent`); no word narrows them. `themes`: set by itself with `query`. */
     kind?: "growing" | "seasonal" | "top_month" | "top_year" | "hashtags" | "videos" | "top_ads" | "themes" | null;

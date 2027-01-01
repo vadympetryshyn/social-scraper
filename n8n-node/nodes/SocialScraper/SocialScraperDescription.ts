@@ -182,29 +182,27 @@ export const operationProperties: INodeProperties[] = [
 	]),
 ];
 
-const TARGET_OPS: Array<[string, string[]]> = [
-	['profile', ['get', 'checkFollow']],
-	['post', ['get', 'getMany', 'getMedia']],
-	['comment', ['getMany']],
-	['follower', ['getMany']],
-	['video', ['getTranscript', 'watch']],
+/** The operations that read one link, and how their field names it: an account, or a post or video. */
+const ACCOUNT = { label: 'Account', placeholder: 'https://www.tiktok.com/@nasa' };
+const TARGET_OPS: Array<[string, string[], { label: string; placeholder: string; description: string }]> = [
+	['profile', ['get', 'checkFollow'], { ...ACCOUNT, description: 'A link to the account, or its @handle together with Network' }],
+	['post', ['getMany'], { ...ACCOUNT, description: 'A link to the account or community, or its @handle together with Network' }],
+	['post', ['get', 'getMedia'], { label: 'Link', placeholder: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', description: 'A link to the post or video' }],
+	['comment', ['getMany'], { label: 'Link', placeholder: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', description: 'A link to the post or video' }],
+	['follower', ['getMany'], { ...ACCOUNT, description: 'A link to the account, or its @handle together with Network' }],
+	['video', ['getTranscript', 'watch'], { label: 'Link', placeholder: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', description: 'A link to the post or video' }],
 ];
 
 export const fieldProperties: INodeProperties[] = [
 	...TARGET_OPS.map(
-		([resource, ops]): INodeProperties => ({
-			displayName: resource === 'profile' || resource === 'follower' ? 'Account' : 'Link',
+		([resource, ops, field]): INodeProperties => ({
+			displayName: field.label,
 			name: 'target',
 			type: 'string',
 			required: true,
 			default: '',
-			placeholder: resource === 'profile' || resource === 'follower' ? 'https://www.tiktok.com/@nasa' : 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-			description:
-				resource === 'profile' || resource === 'follower'
-					? 'A link to the account, or its @handle together with Network'
-					: resource === 'post' && ops.includes('getMany')
-						? 'A link to the account or community (posts of an account), or a link to a post (Get, Get Files)'
-						: 'A link to the post or video',
+			placeholder: field.placeholder,
+			description: field.description,
 			...on(resource, ops),
 		}),
 	),

@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-socialscraper-ai",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "n8n nodes for Social Scraper: read public profiles, posts, comments, followers, searches, trends, transcripts and videos from 17 social networks in one shape, and start a workflow on new posts, comments or numbers.",
   "license": "MIT",
   "homepage": "https://socialscraper.ai/docs/n8n",

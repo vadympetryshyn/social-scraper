@@ -789,6 +789,8 @@ class Trend(TypedDict):
     #: How many times its posts were seen in all, where the network counts it (TikTok's hashtags), or for a theme, the views of its
     #: posts read.
     views: int | None
+    #: For a theme on a network that counts no views, the likes of its posts read; points on Reddit and Hacker News.
+    likes: int | None
     #: Its change over the window in percent, where the network measures it.
     growth: float | None
     #: Where it stands, only where the network measures it.
@@ -797,7 +799,7 @@ class Trend(TypedDict):
     industry: list[str]
     #: Its popularity day by day over the window, oldest first, where the network gives it.
     curve: list[Point]
-    #: Views an hour since posting: the median of a theme's posts read, or of the one post.
+    #: Views an hour since posting, where the network counts views: the median of a theme's posts read, or of the one post.
     speed: float | None
     #: When its newest post read was posted.
     latest_at: str | None

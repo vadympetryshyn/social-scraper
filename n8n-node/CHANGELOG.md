@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Post → Get Many names its field Account, with an account's link as the example, in place of a video's.
+
 ## 0.1.1
 
 - Published from GitHub Actions by npm's trusted publisher, with provenance; no change to the nodes.

@@ -375,10 +375,11 @@ class Client(Caller):
         """What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. Instagram's are the reels of the last week its Reels tab shows, the most liked first, one list for all countries. With `query` it is what is trending in a subject, grouped into themes. TikTok's, left out: the hashtags its Creative Center ranks in a country over the last 7 days, with their growth; `kind=videos` what its feed shows a new visitor there, `kind=top_ads` the ads it ranks best.
 
         region: Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv.
-        query: What is trending in a subject (on Instagram, TikTok): its words, as people write them (AI, skincare, n8n). The network's most
-            seen posts of the last 7 days for them, grouped into the themes people post about now, each with a summary, its posts' numbers
-            (counted over the posts read, not the whole network), how fast they are seen, a shared hashtag or sound, and its 3 fastest
-            posts; then sounds many of them use. With `region` (TikTok), only posts made in that country.
+        query: What is trending in a subject (on Bluesky, Hacker News, Instagram, LinkedIn, Reddit, Threads, TikTok, X, YouTube): its words,
+            as people write them (AI, skincare, n8n). The network's most seen posts of the last 7 days for them, grouped into the themes
+            people post about now, each with a summary, its posts' numbers (counted over the posts read, not the whole network), how fast
+            they are seen, a shared hashtag or sound, and its 3 fastest posts; then sounds many of them use. With `region` (TikTok), only
+            posts made in that country.
         kind: Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the
             last month or year. Left out: `growing`, what is searched ever more. TikTok's lists: left out, `hashtags`: the hashtags its
             Creative Center ranks in the country over the last 7 days, overall and in 15 industries, each with its posts, views, growth,
