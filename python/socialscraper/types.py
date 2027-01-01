@@ -10,8 +10,8 @@ __all__ = [
     "GetPostAnswer", "GetProfileAnswer", "GetProfilesAnswer", "GetRelationAnswer", "GetTranscriptAnswer", "GetTrendingAnswer",
     "GetVideoAnswer", "Interest", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer",
     "ManyAnswer", "Media", "Meta", "Metrics", "Missing", "Named", "Number", "Offer", "Page", "PlaceOut", "Point", "Post", "PostFiles",
-    "Preview", "PreviewAnswer", "Previewed", "Profile", "Reach", "Relation", "Sample", "Scene", "SearchAnswer", "Segment", "Spent",
-    "TestAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
+    "Preview", "PreviewAnswer", "Previewed", "Problem", "Profile", "Quote", "Reach", "Relation", "Sample", "Scene", "SearchAnswer",
+    "Segment", "Spent", "TestAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
 ]
 
 Network = Literal[
@@ -60,11 +60,11 @@ class AlertAnswer(TypedDict):
 class AlertOut(TypedDict):
     id: str
     name: str
-    watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends"]
+    watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends", "problems"]
     region: str | None
     places: list[PlaceOut]
     condition: str | None
-    #: The language AI writes in for this alert: its reasons, and the themes of trends in a subject.
+    #: The language AI writes in for this alert: its reasons, the themes of trends in a subject, a report of problems.
     condition_language: str | None
     breakout: float | None
     reach: Reach | None
@@ -293,10 +293,10 @@ class EventOut(TypedDict):
     alert_id: str
     alert: str
     #: What was found; `number`: it was reached; `profile`: it changed. `gap`, `limit` and `paused` are notices, free of charge.
-    type: Literal["post", "comment", "account", "job", "trend", "number", "profile", "gap", "limit", "paused"]
+    type: Literal["post", "comment", "account", "job", "trend", "problem", "number", "profile", "gap", "limit", "paused"]
     created_at: str
     post: Post | None
-    #: The comment, account, job or trend found.
+    #: The comment, account, job, trend or problem found.
     item: Any | None
     number: Number | None
     #: What of a profile changed.
@@ -665,8 +665,32 @@ class Previewed(TypedDict):
     #: How many times the account's usual views or likes it got.
     times_usual: float | None
     post: Post | None
-    #: What it is when it is no post: a comment, a profile, a trend or a job.
+    #: What it is when it is no post: a comment, a profile, a trend, a job or a problem.
     item: Any | None
+
+
+class Problem(TypedDict):
+    type: Literal["problem"]
+    name: str
+    #: Who has it, what goes wrong and what it costs them.
+    summary: str
+    #: How many different people's posts tell of it, or the answers under them.
+    people: int
+    #: In how many posts it stands.
+    posts: int
+    #: Comments under those posts in all.
+    comments: int
+    #: In how many of this alert's reports it stood, this one counted: 1 is new.
+    reports: int
+    #: What they do about it today, and where that falls short.
+    now: str | None
+    networks: list[Network]
+    #: Their own words, up to three.
+    quotes: list[Quote]
+    #: Where they say a sum: what they paid, lost or would pay.
+    money: list[Quote]
+    #: How many posts the report was made of.
+    read: int
 
 
 class Profile(TypedDict):
@@ -698,6 +722,16 @@ class Profile(TypedDict):
     links: list[Link]
     #: What only this network has, such as karma or company size.
     extra: dict[str, Any]
+
+
+class Quote(TypedDict):
+    text: str
+    #: The post or the comment it stands in.
+    url: str | None
+    network: Network
+    author_id: str | None
+    #: Who wrote it.
+    handle: str | None
 
 
 class Reach(TypedDict):

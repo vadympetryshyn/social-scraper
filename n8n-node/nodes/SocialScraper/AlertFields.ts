@@ -24,6 +24,7 @@ export function alertFields(show?: IDisplayOptions['show']): INodeProperties[] {
 				{ name: 'New Jobs', value: 'jobs', description: 'New LinkedIn jobs found by your words' },
 				{ name: 'Numbers', value: 'numbers', description: 'A number of an account or post comes to a value' },
 				{ name: 'Posts', value: 'posts', description: 'New posts of accounts, or with your words' },
+				{ name: 'Problems', value: 'problems', description: 'What people complain about there, as one report of a few problems; weekly is best, 10080 minutes' },
 				{ name: 'Profile Changes', value: 'profile', description: 'Name, bio, links or verified mark change; on Twitch, a stream begins' },
 				{ name: 'Replies', value: 'replies', description: 'Replies an account writes' },
 				{ name: 'Trends', value: 'trends', description: 'New trends of networks' },
@@ -77,7 +78,7 @@ export function alertFields(show?: IDisplayOptions['show']): INodeProperties[] {
 			typeOptions: { minValue: 1 },
 			default: 60,
 			description:
-				'Each check is paid, so half as often costs half as much; what one check finds comes at once. 60 is hourly, 1440 daily.',
+				'Each check is paid, so half as often costs half as much; what one check finds comes at once. 60 is hourly, 1440 daily, 10080 weekly.',
 			...where,
 		},
 		{

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Alert → Create and Update can watch Problems: a weekly report of what people complain about in the communities, accounts or words you name, with how many people have each problem and their quotes.
+
 ## 0.1.2
 
 - Post → Get Many names its field Account, with an account's link as the example, in place of a video's.

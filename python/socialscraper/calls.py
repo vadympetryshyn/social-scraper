@@ -542,7 +542,7 @@ class Client(Caller):
         self,
         *,
         name: str | None = KEEP,
-        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends"] | None = KEEP,
+        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends", "problems"] | None = KEEP,
         region: str | None = KEEP,
         reach: Reach | None = KEEP,
         look: bool | None = KEEP,
@@ -577,7 +577,10 @@ class Client(Caller):
             (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
             Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
             come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in
-            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out.
+            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `problems`: what people
+            complain about in `targets` (communities, such as subreddits) or under `queries`: their new posts and top answers are made into
+            a report of up to 6 problems a product or service could solve, each with how many people told of it, quotes with links, and
+            whether it came back. `posts` when left out.
         region: With watch=trends: a country, such as PL; with `queries`, only posts made there.
         reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
             only posts that come to it, such as 100,000 views.
@@ -586,11 +589,13 @@ class Client(Caller):
             its cover is seen.
         targets: Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the
             links of posts, with watch=numbers either.
-        queries: Words to search for, each in every one of `networks`.
+        queries: Words to search for, each in every one of `networks`. Of two words Reddit looks for the phrase, of three and more for posts
+            that hold them: give short ones people write.
         networks: Where to search for `queries`, or whose trends to watch.
         condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
             asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
-            reason.
+            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the
+            report's.
         breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
             is a good start. For `targets`.
         write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.
@@ -598,7 +603,8 @@ class Client(Caller):
             written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is
             listened to when it is no longer than 3 minutes.
         every_minutes: Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each
-            check is paid, so half as often costs half as much. What one check finds comes in one message.
+            check is paid, so half as often costs half as much. What one check finds comes in one message. Left out: 60, and with
+            watch=problems 10080.
         hour: The hour a daily or weekly alert comes at, in `timezone`.
         timezone: Such as Europe/Warsaw.
         email: Send to the account's email. On when no other way is given.
@@ -633,7 +639,7 @@ class Client(Caller):
         self,
         *,
         name: str | None = KEEP,
-        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends"] | None = KEEP,
+        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends", "problems"] | None = KEEP,
         region: str | None = KEEP,
         reach: Reach | None = KEEP,
         look: bool | None = KEEP,
@@ -668,7 +674,10 @@ class Client(Caller):
             (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
             Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
             come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in
-            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out.
+            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `problems`: what people
+            complain about in `targets` (communities, such as subreddits) or under `queries`: their new posts and top answers are made into
+            a report of up to 6 problems a product or service could solve, each with how many people told of it, quotes with links, and
+            whether it came back. `posts` when left out.
         region: With watch=trends: a country, such as PL; with `queries`, only posts made there.
         reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
             only posts that come to it, such as 100,000 views.
@@ -677,11 +686,13 @@ class Client(Caller):
             its cover is seen.
         targets: Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the
             links of posts, with watch=numbers either.
-        queries: Words to search for, each in every one of `networks`.
+        queries: Words to search for, each in every one of `networks`. Of two words Reddit looks for the phrase, of three and more for posts
+            that hold them: give short ones people write.
         networks: Where to search for `queries`, or whose trends to watch.
         condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
             asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
-            reason.
+            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the
+            report's.
         breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
             is a good start. For `targets`.
         write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.
@@ -689,7 +700,8 @@ class Client(Caller):
             written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is
             listened to when it is no longer than 3 minutes.
         every_minutes: Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each
-            check is paid, so half as often costs half as much. What one check finds comes in one message.
+            check is paid, so half as often costs half as much. What one check finds comes in one message. Left out: 60, and with
+            watch=problems 10080.
         hour: The hour a daily or weekly alert comes at, in `timezone`.
         timezone: Such as Europe/Warsaw.
         email: Send to the account's email. On when no other way is given.
@@ -743,7 +755,7 @@ class Client(Caller):
         alert_id: str,
         *,
         name: str | None = KEEP,
-        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends"] | None = KEEP,
+        watch: Literal["posts", "replies", "comments", "ads", "followers", "following", "profile", "numbers", "accounts", "jobs", "trends", "problems"] | None = KEEP,
         region: str | None = KEEP,
         reach: Reach | None = KEEP,
         look: bool | None = KEEP,
@@ -779,7 +791,10 @@ class Client(Caller):
             (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
             Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
             come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in
-            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out.
+            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `problems`: what people
+            complain about in `targets` (communities, such as subreddits) or under `queries`: their new posts and top answers are made into
+            a report of up to 6 problems a product or service could solve, each with how many people told of it, quotes with links, and
+            whether it came back. `posts` when left out.
         region: With watch=trends: a country, such as PL; with `queries`, only posts made there.
         reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
             only posts that come to it, such as 100,000 views.
@@ -788,11 +803,13 @@ class Client(Caller):
             its cover is seen.
         targets: Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the
             links of posts, with watch=numbers either.
-        queries: Words to search for, each in every one of `networks`.
+        queries: Words to search for, each in every one of `networks`. Of two words Reddit looks for the phrase, of three and more for posts
+            that hold them: give short ones people write.
         networks: Where to search for `queries`, or whose trends to watch.
         condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
             asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
-            reason.
+            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the
+            report's.
         breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
             is a good start. For `targets`.
         write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.

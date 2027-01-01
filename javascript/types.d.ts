@@ -37,11 +37,11 @@ export interface AlertAnswer {
 export interface AlertOut {
   id: string;
   name: string;
-  watch: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends";
+  watch: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | "problems";
   region: string | null;
   places: PlaceOut[];
   condition: string | null;
-  /** The language AI writes in for this alert: its reasons, and the themes of trends in a subject. */
+  /** The language AI writes in for this alert: its reasons, the themes of trends in a subject, a report of problems. */
   condition_language: string | null;
   breakout: number | null;
   reach: Reach | null;
@@ -267,10 +267,10 @@ export interface EventOut {
   alert_id: string;
   alert: string;
   /** What was found; `number`: it was reached; `profile`: it changed. `gap`, `limit` and `paused` are notices, free of charge. */
-  type: "post" | "comment" | "account" | "job" | "trend" | "number" | "profile" | "gap" | "limit" | "paused";
+  type: "post" | "comment" | "account" | "job" | "trend" | "problem" | "number" | "profile" | "gap" | "limit" | "paused";
   created_at: string;
   post: Post | null;
-  /** The comment, account, job or trend found. */
+  /** The comment, account, job, trend or problem found. */
   item: unknown | null;
   number: Number | null;
   /** What of a profile changed. */
@@ -630,8 +630,32 @@ export interface Previewed {
   /** How many times the account's usual views or likes it got. */
   times_usual: number | null;
   post: Post | null;
-  /** What it is when it is no post: a comment, a profile, a trend or a job. */
+  /** What it is when it is no post: a comment, a profile, a trend, a job or a problem. */
   item: unknown | null;
+}
+
+export interface Problem {
+  type: "problem";
+  name: string;
+  /** Who has it, what goes wrong and what it costs them. */
+  summary: string;
+  /** How many different people's posts tell of it, or the answers under them. */
+  people: number;
+  /** In how many posts it stands. */
+  posts: number;
+  /** Comments under those posts in all. */
+  comments: number;
+  /** In how many of this alert's reports it stood, this one counted: 1 is new. */
+  reports: number;
+  /** What they do about it today, and where that falls short. */
+  now: string | null;
+  networks: Network[];
+  /** Their own words, up to three. */
+  quotes: Quote[];
+  /** Where they say a sum: what they paid, lost or would pay. */
+  money: Quote[];
+  /** How many posts the report was made of. */
+  read: number;
 }
 
 export interface Profile {
@@ -663,6 +687,16 @@ export interface Profile {
   links: Link[];
   /** What only this network has, such as karma or company size. */
   extra: Record<string, unknown>;
+}
+
+export interface Quote {
+  text: string;
+  /** The post or the comment it stands in. */
+  url: string | null;
+  network: Network;
+  author_id: string | null;
+  /** Who wrote it. */
+  handle: string | null;
 }
 
 export interface Reach {
@@ -1126,8 +1160,8 @@ export interface Calls {
   /** Watch accounts, posts, profiles, numbers, trends, or words in several networks, and be told of what matters. */
   createAlert(question?: {
     name?: string | null;
-    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out. */
-    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `problems`: what people complain about in `targets` (communities, such as subreddits) or under `queries`: their new posts and top answers are made into a report of up to 6 problems a product or service could solve, each with how many people told of it, quotes with links, and whether it came back. `posts` when left out. */
+    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | "problems" | null;
     /** With watch=trends: a country, such as PL; with `queries`, only posts made there. */
     region?: string | null;
     /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
@@ -1136,11 +1170,11 @@ export interface Calls {
     look?: boolean | null;
     /** Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the links of posts, with watch=numbers either. */
     targets?: string[] | null;
-    /** Words to search for, each in every one of `networks`. */
+    /** Words to search for, each in every one of `networks`. Of two words Reddit looks for the phrase, of three and more for posts that hold them: give short ones people write. */
     queries?: string[] | null;
     /** Where to search for `queries`, or whose trends to watch. */
     networks?: Network[] | null | string[];
-    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. */
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the report's. */
     condition?: string | null;
     /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
     breakout?: number | null;
@@ -1148,7 +1182,7 @@ export interface Calls {
     write?: string | null;
     /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
     transcript?: boolean | null;
-    /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. */
+    /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. Left out: 60, and with watch=problems 10080. */
     every_minutes?: number;
     /** The hour a daily or weekly alert comes at, in `timezone`. */
     hour?: number | null;
@@ -1186,8 +1220,8 @@ export interface Calls {
   /** What stands there now as this alert would treat it. Nothing is saved or sent. It costs one check, and 1 credit for each post AI reads, 10 at most, 3 where it sees the pictures. */
   previewAlert(question?: {
     name?: string | null;
-    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out. */
-    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `problems`: what people complain about in `targets` (communities, such as subreddits) or under `queries`: their new posts and top answers are made into a report of up to 6 problems a product or service could solve, each with how many people told of it, quotes with links, and whether it came back. `posts` when left out. */
+    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | "problems" | null;
     /** With watch=trends: a country, such as PL; with `queries`, only posts made there. */
     region?: string | null;
     /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
@@ -1196,11 +1230,11 @@ export interface Calls {
     look?: boolean | null;
     /** Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the links of posts, with watch=numbers either. */
     targets?: string[] | null;
-    /** Words to search for, each in every one of `networks`. */
+    /** Words to search for, each in every one of `networks`. Of two words Reddit looks for the phrase, of three and more for posts that hold them: give short ones people write. */
     queries?: string[] | null;
     /** Where to search for `queries`, or whose trends to watch. */
     networks?: Network[] | null | string[];
-    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. */
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the report's. */
     condition?: string | null;
     /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
     breakout?: number | null;
@@ -1208,7 +1242,7 @@ export interface Calls {
     write?: string | null;
     /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
     transcript?: boolean | null;
-    /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. */
+    /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. Left out: 60, and with watch=problems 10080. */
     every_minutes?: number;
     /** The hour a daily or weekly alert comes at, in `timezone`. */
     hour?: number | null;
@@ -1259,8 +1293,8 @@ export interface Calls {
   updateAlert(question: {
     alert_id: string;
     name?: string | null;
-    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out. */
-    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `problems`: what people complain about in `targets` (communities, such as subreddits) or under `queries`: their new posts and top answers are made into a report of up to 6 problems a product or service could solve, each with how many people told of it, quotes with links, and whether it came back. `posts` when left out. */
+    watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | "problems" | null;
     /** With watch=trends: a country, such as PL; with `queries`, only posts made there. */
     region?: string | null;
     /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
@@ -1269,11 +1303,11 @@ export interface Calls {
     look?: boolean | null;
     /** Profiles, channels or communities: their URLs, or a name after its network, such as `x:OpenAI`. With watch=comments the links of posts, with watch=numbers either. */
     targets?: string[] | null;
-    /** Words to search for, each in every one of `networks`. */
+    /** Words to search for, each in every one of `networks`. Of two words Reddit looks for the phrase, of three and more for posts that hold them: give short ones people write. */
     queries?: string[] | null;
     /** Where to search for `queries`, or whose trends to watch. */
     networks?: Network[] | null | string[];
-    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. */
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the report's. */
     condition?: string | null;
     /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
     breakout?: number | null;
