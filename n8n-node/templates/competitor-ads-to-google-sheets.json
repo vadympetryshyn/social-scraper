@@ -1,0 +1,257 @@
+{
+  "name": "Save your competitors' Facebook and Instagram ads to Google Sheets every week",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Your competitors' ads, in a sheet\n\n### How it works\nEvery Monday the workflow reads the ads each competitor runs now, from Meta's public ad library and the other networks that show them. Each ad becomes a row in Google Sheets with its text, start date and link, and a second run only adds the new ones. The longest-running ads are the ones that make them money.\n\n### Setup\n1. [Sign up for Social Scraper](https://socialscraper.ai/signup?utm_source=n8n&utm_medium=template&utm_campaign=competitor-ads-to-google-sheets) and make a key; new accounts get free credits.\n2. Add credentials: Social Scraper to **Read their ads**, Google Sheets to **Save a row each**.\n3. Make a sheet with the columns id, advertiser, text, started, link; list the Facebook pages in **Settings**.\n\n### Customization\nSort the sheet by **started** to see the ads that run longest. Add an AI step to group the ads by their offer.\n\nThis workflow uses the **Social Scraper** community node: Settings → Community nodes → Install → `n8n-nodes-socialscraper-ai` (tested with version 0.1.0).",
+        "height": 560,
+        "width": 460
+      },
+      "id": "ab7a319c-391d-58a7-9387-08ab290f6c7d",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "02cf5143-b388-5fe0-8e2d-04cb027d66fd",
+      "name": "Every Monday at 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "pages",
+              "name": "pages",
+              "value": "https://www.facebook.com/shopify, https://www.facebook.com/wix",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "c714451a-5e03-5d8b-9a2f-e77b43235228",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        140,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $json.pages.split(/[\\s,]+/).filter(Boolean).map(page => ({ json: { page } }));"
+      },
+      "id": "469aac44-593c-5af7-9198-d38c989dc784",
+      "name": "One page each",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Read and save\nLongest-running ads first; a row per ad, none twice.",
+        "height": 300,
+        "width": 480,
+        "color": 7
+      },
+      "id": "cb378388-76a4-582a-b4cd-0abce1d6c38c",
+      "name": "Section read",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        520,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "getMany",
+        "target": "={{ $json.page }}",
+        "limit": 50,
+        "postOptions": {
+          "kind": "ads",
+          "sort": "longest_running"
+        },
+        "options": {
+          "max_credits": 30
+        }
+      },
+      "id": "37a12f61-7c19-51e0-a237-275824bb51e0",
+      "name": "Read their ads",
+      "type": "n8n-nodes-socialscraper-ai.socialScraper",
+      "typeVersion": 1,
+      "position": [
+        580,
+        40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $json.id }}",
+            "advertiser": "={{ $json.author?.name }}",
+            "text": "={{ ($json.text ?? '').slice(0, 500) }}",
+            "started": "={{ $json.created_at }}",
+            "link": "={{ $json.url }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "advertiser",
+              "displayName": "advertiser",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "started",
+              "displayName": "started",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "10ebf297-e74d-50c5-b443-4877ef55a153",
+      "name": "Save a row each",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 8": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "One page each",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One page each": {
+      "main": [
+        [
+          {
+            "node": "Read their ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read their ads": {
+      "main": [
+        [
+          {
+            "node": "Save a row each",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

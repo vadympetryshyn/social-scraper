@@ -1,0 +1,29 @@
+# A tag n8n-node-v<version> builds the n8n node in n8n-node/ and, once the repository's variable N8N_NODE_NPM is "on",
+# publishes it to npm by its trusted publisher (this file's name is what npm knows), with provenance, as n8n asks of
+# verified community nodes. No token is kept here. The package's first version is published by hand, since npm sets a
+# trusted publisher only on a package that exists.
+name: n8n node
+on:
+  push:
+    tags: ['n8n-node-v*.*.*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    defaults:
+      run: { working-directory: n8n-node }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, registry-url: 'https://registry.npmjs.org' }
+      - name: The tag is the package's version
+        if: github.event_name == 'push'
+        run: test "$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME#n8n-node-v}"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - if: vars.N8N_NODE_NPM == 'on'
+        run: npm publish --provenance --access public

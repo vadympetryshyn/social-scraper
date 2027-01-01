@@ -1,0 +1,308 @@
+{
+  "name": "Track the followers of any Instagram, TikTok, YouTube or X account daily in Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Followers of any account, day by day\n\n### How it works\nEvery morning the workflow reads the profiles you list, yours and your competitors', on any of 17 networks. Their followers, posts and total views or likes go to Google Sheets as one row per account per day, so a chart of growth takes one click.\n\n### Setup\n1. [Sign up for Social Scraper](https://socialscraper.ai/signup?utm_source=n8n&utm_medium=template&utm_campaign=follower-growth-tracker-google-sheets) and make a key; new accounts get free credits.\n2. Add credentials: Social Scraper to **Read the profile**, Google Sheets to **Add today's row**.\n3. Make a sheet with the columns date, account, network, followers, posts, likes, views; list the accounts in **Settings**.\n\n### Customization\nRun it weekly instead by changing the schedule. An account that cannot be read today is skipped, and tomorrow's run reads it again.\n\nThis workflow uses the **Social Scraper** community node: Settings → Community nodes → Install → `n8n-nodes-socialscraper-ai` (tested with version 0.1.0).",
+        "height": 560,
+        "width": 460
+      },
+      "id": "30bd89e0-f35d-5e7a-a113-6b3db4ff8791",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "94b3003b-2514-5fad-b497-319ad789cb52",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "accounts",
+              "name": "accounts",
+              "value": "https://www.instagram.com/nike/, https://www.tiktok.com/@nike, https://www.youtube.com/@nike",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "66e33a45-94bc-5248-ba14-0ac787164f1e",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        140,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $json.accounts.split(/[\\s,]+/).filter(Boolean).map(account => ({ json: { account } }));"
+      },
+      "id": "0f93a7dc-13b2-56a1-9c7d-7a8b07685107",
+      "name": "One account each",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Read and save\nOne row per account per day; a failed read is skipped.",
+        "height": 300,
+        "width": 480,
+        "color": 7
+      },
+      "id": "e302236c-22f9-5da3-8576-d1222b2f61d1",
+      "name": "Section read",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        520,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "profile",
+        "operation": "get",
+        "target": "={{ $json.account }}"
+      },
+      "id": "0529f846-e1f7-5e95-a2af-8886290d4bba",
+      "name": "Read the profile",
+      "type": "n8n-nodes-socialscraper-ai.socialScraper",
+      "typeVersion": 1,
+      "position": [
+        580,
+        40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "769a63eb-5519-54b7-94cf-ce8b351bb72e",
+      "name": "Was it read?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $today.toISODate() }}",
+            "account": "={{ $json.handle ?? $json.name }}",
+            "network": "={{ $json.network }}",
+            "followers": "={{ $json.followers }}",
+            "posts": "={{ $json.posts }}",
+            "likes": "={{ $json.likes }}",
+            "views": "={{ $json.views }}"
+          },
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "account",
+              "displayName": "account",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "network",
+              "displayName": "network",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "followers",
+              "displayName": "followers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "posts",
+              "displayName": "posts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "likes",
+              "displayName": "likes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "views",
+              "displayName": "views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ccfa40d-05bd-59f3-a9d4-9e59cce58a73",
+      "name": "Add today's row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        980,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "One account each",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One account each": {
+      "main": [
+        [
+          {
+            "node": "Read the profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the profile": {
+      "main": [
+        [
+          {
+            "node": "Was it read?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was it read?": {
+      "main": [
+        [
+          {
+            "node": "Add today's row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -962,7 +962,7 @@ export interface Calls {
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
   }): Promise<SearchAnswer>;
-  /** What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. What is trending in a subject is a search. TikTok's `kind=top_ads`: the ads it ranks best in a country. */
+  /** What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. Instagram's are the reels of the last week its Reels tab shows, the most liked first, one list for all countries. What is trending in a subject is a search. TikTok's `kind=top_ads`: the ads it ranks best in a country. */
   getTrending(question: {
     network: Network;
     /** Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv. */

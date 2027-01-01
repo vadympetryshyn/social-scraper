@@ -1,0 +1,120 @@
+{
+  "name": "Get AI-filtered brand mentions from Reddit, X and 15 more networks in Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Brand mentions in Slack, only the ones worth reading\n\n### How it works\nThe Social Scraper Trigger searches the networks you pick for your brand's name every hour. AI reads each new post and passes on only the ones that match your words, such as *a complaint, a question or a comparison with a rival*, with its reason. Each one arrives in Slack with its author, numbers and a link.\n\n### Setup\n1. [Sign up for Social Scraper](https://socialscraper.ai/signup?utm_source=n8n&utm_medium=template&utm_campaign=brand-mentions-ai-to-slack) and make a key; new accounts get free credits.\n2. Add a Social Scraper credential to the trigger, and a Slack credential to **Post to Slack**.\n3. In the trigger, put your brand in **Words** and pick the networks.\n4. Activate the workflow.\n\n### Customization\nChange **Only When (AI)** to what you care about, or empty it to get every mention. **Check Every** sets the cost: each check is paid, so 1440 minutes is one check a day.\n\nThis workflow uses the **Social Scraper** community node: Settings → Community nodes → Install → `n8n-nodes-socialscraper-ai` (tested with version 0.1.0).",
+        "height": 560,
+        "width": 460
+      },
+      "id": "2ed52891-8674-5d2a-a764-b4dd29a80fee",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Find mentions\nAI reads every new post and passes on only those that fit Only When, with its reason.",
+        "height": 300,
+        "width": 300,
+        "color": 7
+      },
+      "id": "0d518b1d-4733-513d-b837-6a3bdcf796e7",
+      "name": "Section find",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "watch": "posts",
+        "queries": "n8n",
+        "networks": [
+          "reddit",
+          "x",
+          "bluesky",
+          "youtube"
+        ],
+        "condition": "a complaint, a question, a recommendation or a comparison with a rival",
+        "everyMinutes": 60,
+        "alertOptions": {
+          "write": "one line: what the person wants"
+        }
+      },
+      "id": "baeb941f-aaff-575b-abf3-a0ff2b860b16",
+      "name": "Mentions of your brand",
+      "type": "n8n-nodes-socialscraper-ai.socialScraperTrigger",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        40
+      ],
+      "webhookId": "1973619a-03e4-5d6e-88d5-afe8d4a8f555"
+    },
+    {
+      "parameters": {
+        "content": "## Tell the team\nOne Slack message per mention, with AI's note and reason.",
+        "height": 300,
+        "width": 300,
+        "color": 7
+      },
+      "id": "5da6b64d-2471-5a29-8b4d-70d7ce319af6",
+      "name": "Section tell",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "={{ '*' + ($json.post?.author?.name ?? $json.post?.author?.handle ?? $json.post?.community?.name ?? 'Someone') + '* on ' + $json.post.network + '\\n' + ($json.post.title ?? $json.post.text ?? '').slice(0, 400) + '\\n' + ($json.note ? '_' + $json.note + '_\\n' : '') + ($json.reason ? 'Why: ' + $json.reason + '\\n' : '') + $json.post.url }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "8721789e-bdb2-51c0-950d-ceef66c51ac9",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        300,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Mentions of your brand": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

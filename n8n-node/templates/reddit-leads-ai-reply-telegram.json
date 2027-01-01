@@ -1,0 +1,148 @@
+{
+  "name": "Find Reddit posts from people looking for your product and draft replies with AI",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Leads from Reddit, with a reply drafted\n\n### How it works\nThe Social Scraper Trigger searches Reddit for the problem your product solves. AI keeps only posts where someone is looking for a tool like yours, and drafts a helpful reply. Each lead comes to Telegram with the post, why it fits and the draft, so you can answer in a minute.\n\n### Setup\n1. [Sign up for Social Scraper](https://socialscraper.ai/signup?utm_source=n8n&utm_medium=template&utm_campaign=reddit-leads-ai-reply-telegram) and make a key; new accounts get free credits.\n2. Add a Social Scraper credential to the trigger and a Telegram credential to **Send the lead**.\n3. In **Settings**, put your Telegram chat ID. In the trigger, put your words and describe your product in **Only When (AI)**.\n4. Activate the workflow.\n\n### Customization\nAdd X, Threads or Hacker News to **Networks**. Change **AI Writes** to the tone you want. Reply by hand: posting for you is not what this workflow does.\n\nThis workflow uses the **Social Scraper** community node: Settings → Community nodes → Install → `n8n-nodes-socialscraper-ai` (tested with version 0.1.0).",
+        "height": 560,
+        "width": 460
+      },
+      "id": "4bce8f56-270f-5dd9-9f7e-d2481c5d9e72",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Find people who ask\nReddit is searched for your words; AI keeps only real buyers and drafts a reply.",
+        "height": 300,
+        "width": 300,
+        "color": 7
+      },
+      "id": "4fa37ea5-17da-5764-86a6-fdfdf2511a29",
+      "name": "Section find",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "watch": "posts",
+        "queries": "best social media scheduler\nalternative to buffer",
+        "networks": [
+          "reddit"
+        ],
+        "condition": "the author is looking for a tool to schedule social media posts, or is unhappy with the one they use",
+        "everyMinutes": 60,
+        "alertOptions": {
+          "write": "a short, helpful reply that answers the question first and names our product only if it fits"
+        }
+      },
+      "id": "9f50ea47-116e-55ea-8d6f-21eddf7ae57b",
+      "name": "People asking on Reddit",
+      "type": "n8n-nodes-socialscraper-ai.socialScraperTrigger",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        40
+      ],
+      "webhookId": "118fae9b-8abf-5a53-9058-fec3f866e4f7"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "telegramChatId",
+              "name": "telegramChatId",
+              "value": "123456789",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d123e751-245b-5483-a0d8-126c16d0e410",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Send the lead\nOne Telegram message per lead: the post, why it fits and the draft.",
+        "height": 300,
+        "width": 300,
+        "color": 7
+      },
+      "id": "eb149727-7793-5274-b0a5-892442a1f68c",
+      "name": "Section send",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.telegramChatId }}",
+        "text": "={{ '<b>' + ($json.post?.author?.name ?? $json.post?.author?.handle ?? $json.post?.community?.name ?? 'Someone').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b> in ' + ($json.post.community?.name ?? 'Reddit') + '\\n' + ($json.post.title ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '\\n\\n<i>' + ($json.reason ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</i>\\n\\nDraft: ' + ($json.note ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '\\n\\n' + $json.post.url }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "67e8c0a1-80fa-5c6c-9308-f9a85640bd5b",
+      "name": "Send the lead",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "People asking on Reddit": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Send the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

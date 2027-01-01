@@ -1,0 +1,65 @@
+{
+  "name": "n8n-nodes-socialscraper-ai",
+  "version": "0.1.0",
+  "description": "n8n nodes for Social Scraper: read public profiles, posts, comments, followers, searches, trends, transcripts and videos from 17 social networks in one shape, and start a workflow on new posts, comments or numbers.",
+  "license": "MIT",
+  "homepage": "https://socialscraper.ai/docs/n8n",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "social media",
+    "instagram",
+    "tiktok",
+    "youtube",
+    "linkedin",
+    "x",
+    "twitter",
+    "reddit",
+    "threads",
+    "transcript"
+  ],
+  "author": {
+    "name": "Social Scraper",
+    "email": "support@socialscraper.ai",
+    "url": "https://socialscraper.ai"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vadympetryshyn/social-scraper.git",
+    "directory": "n8n-node"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "test": "node --test test/contract.test.mjs test/templates.test.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/SocialScraperApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/SocialScraper/SocialScraper.node.js",
+      "dist/nodes/SocialScraperTrigger/SocialScraperTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.4.3",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

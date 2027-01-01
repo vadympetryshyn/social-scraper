@@ -1,0 +1,241 @@
+{
+  "name": "Find TikTok, Instagram and YouTube creators in your niche by followers and save them to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Creators for your niche, in a sheet\n\n### How it works\nA form takes a topic, a network and a follower range. Social Scraper searches that network for accounts on the topic and keeps those inside the range, so you find small creators who answer, not stars who do not. Each one becomes a row in Google Sheets with followers, bio and link; a second run updates the rows.\n\n### Setup\n1. [Sign up for Social Scraper](https://socialscraper.ai/signup?utm_source=n8n&utm_medium=template&utm_campaign=find-creators-google-sheets) and make a key; new accounts get free credits.\n2. Add credentials: Social Scraper to **Search accounts**, Google Sheets to **Save a row each**.\n3. Make a sheet with the columns url, name, handle, network, followers, bio and pick it.\n\n### Customization\nAdd a step after the search to read each creator's last posts (Post → Get Many) and their views. Limit sets how many accounts one run returns.\n\nThis workflow uses the **Social Scraper** community node: Settings → Community nodes → Install → `n8n-nodes-socialscraper-ai` (tested with version 0.1.0).",
+        "height": 560,
+        "width": 460
+      },
+      "id": "17629450-b0fb-5ee2-9de9-56a4e561da1f",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Find creators",
+        "formDescription": "Who are you looking for?",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic",
+              "placeholder": "home workouts",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Network",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "tiktok"
+                  },
+                  {
+                    "option": "instagram"
+                  },
+                  {
+                    "option": "youtube"
+                  },
+                  {
+                    "option": "x"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Min followers",
+              "fieldType": "number",
+              "placeholder": "5000"
+            },
+            {
+              "fieldLabel": "Max followers",
+              "fieldType": "number",
+              "placeholder": "100000"
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "28d7af1a-cdfd-58b1-b036-44af6ed59c17",
+      "name": "Ask what to find",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -60,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Search accounts\nThe follower range is applied before anything is charged for the rows.",
+        "height": 300,
+        "width": 280,
+        "color": 7
+      },
+      "id": "9bd5b39e-a75f-55c5-9f38-bb652cb80b12",
+      "name": "Section search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "operation": "search",
+        "network": "={{ $json.Network }}",
+        "query": "={{ $json.Topic }}",
+        "kind": "profiles",
+        "limit": 50,
+        "filters": {
+          "min_followers": "={{ $json['Min followers'] || 0 }}",
+          "max_followers": "={{ $json['Max followers'] || 0 }}"
+        }
+      },
+      "id": "ec90a2db-c521-5cd3-9e94-52d0c0231e85",
+      "name": "Search accounts",
+      "type": "n8n-nodes-socialscraper-ai.socialScraper",
+      "typeVersion": 1,
+      "position": [
+        200,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "url"
+          ],
+          "value": {
+            "url": "={{ $json.url }}",
+            "name": "={{ $json.name }}",
+            "handle": "={{ $json.handle }}",
+            "network": "={{ $json.network }}",
+            "followers": "={{ $json.followers }}",
+            "bio": "={{ ($json.bio ?? '').slice(0, 300) }}"
+          },
+          "schema": [
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handle",
+              "displayName": "handle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "network",
+              "displayName": "network",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "followers",
+              "displayName": "followers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bio",
+              "displayName": "bio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fc410e19-7f61-50a0-9510-d91bc7cac3ad",
+      "name": "Save a row each",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Ask what to find": {
+      "main": [
+        [
+          {
+            "node": "Search accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search accounts": {
+      "main": [
+        [
+          {
+            "node": "Save a row each",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

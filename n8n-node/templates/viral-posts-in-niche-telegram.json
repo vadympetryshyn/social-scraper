@@ -1,0 +1,145 @@
+{
+  "name": "Get the posts that take off in your niche on TikTok, Instagram and YouTube in Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Posts that take off in your niche\n\n### How it works\nThe Social Scraper Trigger watches the accounts you list and tells you only of posts that get at least three times the account's usual views: the ones worth studying or reacting to while they are hot. AI writes one line on why it worked. Each comes to Telegram with its views and a link.\n\n### Setup\n1. [Sign up for Social Scraper](https://socialscraper.ai/signup?utm_source=n8n&utm_medium=template&utm_campaign=viral-posts-in-niche-telegram) and make a key; new accounts get free credits.\n2. Add a Social Scraper credential to the trigger and a Telegram credential to **Send the post**.\n3. Put the accounts in the trigger and your chat ID in **Settings**, then activate the workflow.\n\n### Customization\nRaise **Breakout** to 5 or 10 for fewer, bigger hits. Lower **Check Every** to hear of them sooner; each check is paid.\n\nThis workflow uses the **Social Scraper** community node: Settings → Community nodes → Install → `n8n-nodes-socialscraper-ai` (tested with version 0.1.0).",
+        "height": 560,
+        "width": 460
+      },
+      "id": "d092177e-d3c7-5d7d-86f5-eab44a722b4d",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Watch the accounts\nOnly posts with Breakout times their usual views come through.",
+        "height": 300,
+        "width": 300,
+        "color": 7
+      },
+      "id": "96bd1973-6dc6-5008-b355-82ed3879b7da",
+      "name": "Section watch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "watch": "posts",
+        "targets": "https://www.tiktok.com/@duolingo\nhttps://www.instagram.com/notion/\nhttps://www.youtube.com/@mkbhd",
+        "everyMinutes": 360,
+        "alertOptions": {
+          "breakout": 3,
+          "write": "one line: why this post worked better than usual"
+        }
+      },
+      "id": "63e1c5c2-d03b-576c-903a-fbcafc912681",
+      "name": "Posts that take off",
+      "type": "n8n-nodes-socialscraper-ai.socialScraperTrigger",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        40
+      ],
+      "webhookId": "cf4d9446-49cc-5805-b8a6-96807ca6d76c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "telegramChatId",
+              "name": "telegramChatId",
+              "value": "123456789",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "6bdb282a-7736-5915-b020-e773492448f5",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Send it\nIts views, how many times the usual, AI's line and the link.",
+        "height": 300,
+        "width": 300,
+        "color": 7
+      },
+      "id": "cb920969-63b0-5e17-b490-637115ac3eda",
+      "name": "Section send",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.telegramChatId }}",
+        "text": "={{ '<b>' + ($json.post?.author?.name ?? $json.post?.author?.handle ?? $json.post?.community?.name ?? 'Someone').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b> on ' + $json.post.network + ': ' + ($json.post.metrics?.views ?? '?') + ' views, ' + ($json.times_usual ?? '?') + '× usual\\n' + ($json.post.title ?? $json.post.text ?? '').slice(0, 300).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '\\n<i>' + ($json.note ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</i>\\n' + $json.post.url }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "c24eef57-d514-5592-9a71-50d9b0ed8046",
+      "name": "Send the post",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Posts that take off": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Send the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
