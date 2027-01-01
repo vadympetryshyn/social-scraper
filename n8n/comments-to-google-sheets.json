@@ -1,0 +1,416 @@
+{
+  "name": "Save the comments of a post or video to Google Sheets",
+  "nodes": [
+    {
+      "id": "overview",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -340
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 680,
+        "content": "## Save the comments of any post or video to Google Sheets\n\nWorks with links from YouTube, TikTok, Instagram, Reddit, X, LinkedIn, Facebook and more.\n\n### How it works\n1. You put the link of a public post in **Settings**.\n2. **Social Scraper** reads up to 100 of its comments.\n3. Each comment becomes a row: text, likes, replies, author, date and link. Run it again and the rows are updated, not doubled.\n\n### Setup\n- [ ] Make a free key at [socialscraper.ai](https://socialscraper.ai/signup?utm_source=n8n): 100 credits, no card. Add it as a **Bearer Auth** credential in **Read comments** and **Ask again**.\n- [ ] Make a sheet with this header row: `id, comment, likes, replies, author, date, link`\n- [ ] Pick the sheet in **Save comments** and add your Google Sheets credential.\n- [ ] Put the link in **Settings** and run it.\n\n### What it costs\nPaid by the page: 100 YouTube comments were 10 credits, about one cent. `maxCredits` is the most one run may spend. A failed or empty read is free.\n\n[Guide](https://socialscraper.ai/docs/n8n?utm_source=n8n)"
+      }
+    },
+    {
+      "id": "section-read",
+      "name": "Section read",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -340
+      ],
+      "parameters": {
+        "width": 1100,
+        "height": 680,
+        "content": "## Read the comments\nA long list takes more than 40 seconds: then the answer is a job, asked again until it is ready.",
+        "color": 7
+      }
+    },
+    {
+      "id": "section-save",
+      "name": "Section save",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -340
+      ],
+      "parameters": {
+        "width": 500,
+        "height": 680,
+        "content": "## One row per comment\nAn empty cell means the network does not show that number.",
+        "color": 7
+      }
+    },
+    {
+      "id": "run-it",
+      "name": "Run it",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "postUrl",
+              "name": "postUrl",
+              "value": "https://www.youtube.com/watch?v=UF8uR6Z6KLc",
+              "type": "string"
+            },
+            {
+              "id": "howMany",
+              "name": "howMany",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "maxCredits",
+              "name": "maxCredits",
+              "value": 30,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "read-comments",
+      "name": "Read comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.socialscraper.ai/v1/comments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "target",
+              "value": "={{ $json.postUrl }}"
+            },
+            {
+              "name": "total",
+              "value": "={{ $json.howMany }}"
+            },
+            {
+              "name": "max_credits",
+              "value": "={{ $json.maxCredits }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "still-reading",
+      "name": "Still reading?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "job",
+              "leftValue": "={{ $json.job?.url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wait-5-seconds",
+      "name": "Wait 5 seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        620,
+        180
+      ],
+      "parameters": {
+        "amount": 5
+      }
+    },
+    {
+      "id": "ask-again",
+      "name": "Ask again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        840,
+        180
+      ],
+      "parameters": {
+        "url": "=https://api.socialscraper.ai{{ $json.job.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "one-row-per-comment",
+      "name": "One row per comment",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "save-comments",
+      "name": "Save comments",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1380,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $json.id }}",
+            "comment": "={{ $json.text }}",
+            "likes": "={{ $json.metrics?.likes ?? $json.metrics?.score }}",
+            "replies": "={{ $json.metrics?.comments }}",
+            "author": "={{ $json.author?.name ?? $json.author?.handle }}",
+            "date": "={{ $json.created_at }}",
+            "link": "={{ $json.url }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "likes",
+              "displayName": "likes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "replies",
+              "displayName": "replies",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "author",
+              "displayName": "author",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Run it": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read comments": {
+      "main": [
+        [
+          {
+            "node": "Still reading?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still reading?": {
+      "main": [
+        [
+          {
+            "node": "Wait 5 seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "One row per comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5 seconds": {
+      "main": [
+        [
+          {
+            "node": "Ask again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask again": {
+      "main": [
+        [
+          {
+            "node": "Still reading?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per comment": {
+      "main": [
+        [
+          {
+            "node": "Save comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

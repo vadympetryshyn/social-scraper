@@ -1,0 +1,439 @@
+{
+  "name": "Send competitors' new social posts to Slack every morning",
+  "nodes": [
+    {
+      "id": "overview",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -340
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 720,
+        "content": "## Your competitors' new posts in Slack, every morning\n\nYouTube, Instagram, TikTok, X, LinkedIn, Threads, Facebook, Reddit and more, in one message.\n\n### How it works\n1. Every morning it takes the accounts listed in **Settings**.\n2. **Social Scraper** reads what each one posted in the last two days.\n3. Posts already sent are dropped, so each comes once.\n4. **Slack** gets one message with the new posts, their numbers and links. Nothing new: no message.\n\n### Setup\n- [ ] Make a free key at [socialscraper.ai](https://socialscraper.ai/signup?utm_source=n8n): 100 credits, no card. Add it as a **Bearer Auth** credential in **Read posts**.\n- [ ] List the accounts in **Settings**: links to their profiles.\n- [ ] Add your Slack credential in both Slack steps and pick the channel.\n- [ ] Run it once by hand, then switch the workflow on.\n\n### What it costs\n2 to 10 credits for each account that posted, by network; nothing for one that did not. The three sample accounts took 6 credits on 1 January 2027: about 20 cents a month at that rate.\n\n[Guide](https://socialscraper.ai/docs/n8n?utm_source=n8n)"
+      }
+    },
+    {
+      "id": "section-read",
+      "name": "Section read",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -340
+      ],
+      "parameters": {
+        "width": 1100,
+        "height": 720,
+        "content": "## Read each account\nAn account that cannot be read does not stop the others: Slack names it.",
+        "color": 7
+      }
+    },
+    {
+      "id": "section-new",
+      "name": "Section new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -340
+      ],
+      "parameters": {
+        "width": 880,
+        "height": 720,
+        "content": "## Keep only what is new\nRemembers the posts of earlier runs.",
+        "color": 7
+      }
+    },
+    {
+      "id": "section-tell",
+      "name": "Section tell",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1960,
+        -340
+      ],
+      "parameters": {
+        "width": 300,
+        "height": 720,
+        "content": "## Tell the team",
+        "color": 7
+      }
+    },
+    {
+      "id": "every-morning-at-8",
+      "name": "Every morning at 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "accounts",
+              "name": "accounts",
+              "value": "[\"https://www.youtube.com/@n8n-io\", \"https://bsky.app/profile/bsky.app\", \"https://www.reddit.com/r/automation/\"]",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "one-at-a-time",
+      "name": "One at a time",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "accounts",
+        "options": {
+          "destinationFieldName": "account"
+        }
+      }
+    },
+    {
+      "id": "read-posts",
+      "name": "Read posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.socialscraper.ai/v1/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "target",
+              "value": "={{ $json.account }}"
+            },
+            {
+              "name": "since",
+              "value": "={{ $now.minus({ days: 2 }).toUTC().toISO() }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "was-it-read",
+      "name": "Was it read?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "one-item-per-post",
+      "name": "One item per post",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -100
+      ],
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "skip-reposts",
+      "name": "Skip reposts",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1330,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "repost",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "skip-posts-already-sent",
+      "name": "Skip posts already sent",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -100
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.network }}:{{ $json.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "gather-into-one-message",
+      "name": "Gather into one message",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1750,
+        -100
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "posts",
+        "options": {}
+      }
+    },
+    {
+      "id": "send-the-new-posts",
+      "name": "Send the new posts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2040,
+        -100
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "={{ '*New from your competitors: ' + $json.posts.length + '*\\n\\n' + $json.posts.slice(0, 20).map(p => '*' + (p.author?.name ?? p.author?.handle ?? p.community?.name ?? 'Unknown') + '* on ' + p.network + [['views', p.metrics?.views], ['likes', p.metrics?.likes ?? p.metrics?.score], ['comments', p.metrics?.comments]].filter(m => m[1] != null).map(m => ', ' + m[0] + ' ' + m[1]).join('') + '\\n' + (p.title ?? p.text ?? '').replace(/\\s+/g, ' ').slice(0, 200) + '\\n' + p.url).join('\\n\\n') + ($json.posts.length > 20 ? '\\n\\nand ' + ($json.posts.length - 20) + ' more' : '') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      }
+    },
+    {
+      "id": "name-the-account-that-failed",
+      "name": "Name the account that failed",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2040,
+        140
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "={{ 'Could not read ' + $('One at a time').item.json.account + ': ' + ($json.error?.message ?? 'it took too long today') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every morning at 8": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "One at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One at a time": {
+      "main": [
+        [
+          {
+            "node": "Read posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read posts": {
+      "main": [
+        [
+          {
+            "node": "Was it read?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was it read?": {
+      "main": [
+        [
+          {
+            "node": "One item per post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Name the account that failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per post": {
+      "main": [
+        [
+          {
+            "node": "Skip reposts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip reposts": {
+      "main": [
+        [
+          {
+            "node": "Skip posts already sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip posts already sent": {
+      "main": [
+        [
+          {
+            "node": "Gather into one message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gather into one message": {
+      "main": [
+        [
+          {
+            "node": "Send the new posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

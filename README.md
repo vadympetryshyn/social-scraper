@@ -61,6 +61,16 @@ cline mcp add social-scraper https://api.socialscraper.ai/mcp --transport http -
 cline mcp
 ```
 
+## n8n workflows
+
+Three ready workflows on n8n's own nodes, nothing to install. Open one, press **Copy raw file**, and paste it on the empty canvas of a new n8n workflow; the yellow note beside it says what to fill in. [Guide](https://socialscraper.ai/docs/n8n?utm_source=github).
+
+| Workflow | What it does | What one run took |
+|---|---|---|
+| [Comments to Google Sheets](n8n/comments-to-google-sheets.json) | Up to 100 comments of a post or video, a row each | 100 YouTube comments: 10 credits |
+| [Competitors' posts to Slack](n8n/competitor-posts-to-slack.json) | Each morning, the new posts of the accounts you list in one message | 3 accounts: 6 credits |
+| [Video to notes](n8n/video-link-to-notes.json) | A form takes a video link, OpenAI writes notes with times | 15-minute YouTube video: 4 credits |
+
 ## Clients
 
 - [`python/`](python): the Python client, 3.9 or later: `pip install socialscraper-ai`.
