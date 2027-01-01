@@ -209,6 +209,7 @@ class Client(Caller):
         *,
         network: Network | None = None,
         parent: str | None = None,
+        with_answers: bool | None = None,
         sort: Literal["top", "new"] | None = None,
         limit: int | None = None,
         total: int | None = None,
@@ -223,19 +224,22 @@ class Client(Caller):
         parent: The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, Facebook, whose
             lists give only how many there are (X's the first ones too, Instagram's not even the number); on Bluesky, those its list leaves
             out, past ten levels or 200 answers.
+        with_answers: Each comment followed by the answers to it (`parent_id`), in this one call: only the comments that have any are asked
+            about, each page of answers paid as a page of comments, up to `max_credits`. On YouTube, TikTok, X, Pinterest, Snapchat,
+            Instagram, Facebook; elsewhere the answers the network shows stand in the list itself.
         sort: `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat.
         limit: Most items to return. A page may hold fewer.
         total: So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of
             `limit` items at most.
-        max_credits: With `total` or `until`: no further page is read once it would cost more than this, 50 when left out. What was read is
-            given, with a cursor to go on.
+        max_credits: With `total` or `with_answers`: nothing more is read once it would cost more than this, 50 when left out. What was read
+            is given, and `meta.missing` says what is left.
         cursor: From the previous answer: goes on after it.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
             anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         given = {
-            "target": target, "network": network, "parent": parent, "sort": sort, "limit": limit, "total": total, "max_credits":
-            max_credits, "cursor": cursor, "max_age_s": max_age_s,
+            "target": target, "network": network, "parent": parent, "with_answers": with_answers, "sort": sort, "limit": limit,
+            "total": total, "max_credits": max_credits, "cursor": cursor, "max_age_s": max_age_s,
         }
         return self._call("GET", "/v1/comments", given)
 

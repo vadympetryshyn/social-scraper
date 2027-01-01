@@ -923,13 +923,15 @@ export interface Calls {
     network?: Network | null;
     /** The id of a comment: list the answers to it instead. For YouTube, TikTok, X, Pinterest, Snapchat, Instagram, Facebook, whose lists give only how many there are (X's the first ones too, Instagram's not even the number); on Bluesky, those its list leaves out, past ten levels or 200 answers. */
     parent?: string | null;
+    /** Each comment followed by the answers to it (`parent_id`), in this one call: only the comments that have any are asked about, each page of answers paid as a page of comments, up to `max_credits`. On YouTube, TikTok, X, Pinterest, Snapchat, Instagram, Facebook; elsewhere the answers the network shows stand in the list itself. */
+    with_answers?: boolean;
     /** `new` is not offered on TikTok, Threads, Pinterest, Twitch, Snapchat. */
     sort?: "top" | "new";
     /** Most items to return. A page may hold fewer. */
     limit?: number;
     /** So many in all, in one call: page after page is read until they are there, each page paid as one. Left out: one page, of `limit` items at most. */
     total?: number | null;
-    /** With `total` or `until`: no further page is read once it would cost more than this, 50 when left out. What was read is given, with a cursor to go on. */
+    /** With `total` or `with_answers`: nothing more is read once it would cost more than this, 50 when left out. What was read is given, and `meta.missing` says what is left. */
     max_credits?: number | null;
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
