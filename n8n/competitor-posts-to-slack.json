@@ -13,7 +13,7 @@
       "parameters": {
         "width": 520,
         "height": 720,
-        "content": "## Your competitors' new posts in Slack, every morning\n\nYouTube, Instagram, TikTok, X, LinkedIn, Threads, Facebook, Reddit and more, in one message.\n\n### How it works\n1. Every morning it takes the accounts listed in **Settings**.\n2. **Social Scraper** reads what each one posted in the last two days.\n3. Posts already sent are dropped, so each comes once.\n4. **Slack** gets one message with the new posts, their numbers and links. Nothing new: no message.\n\n### Setup\n- [ ] Make a free key at [socialscraper.ai](https://socialscraper.ai/signup?utm_source=n8n): 100 credits, no card. Add it as a **Bearer Auth** credential in **Read posts**.\n- [ ] List the accounts in **Settings**: links to their profiles.\n- [ ] Add your Slack credential in both Slack steps and pick the channel.\n- [ ] Run it once by hand, then switch the workflow on.\n\n### What it costs\n2 to 10 credits for each account that posted, by network; nothing for one that did not. The three sample accounts took 6 credits on 1 January 2027: about 20 cents a month at that rate.\n\n[Guide](https://socialscraper.ai/docs/n8n?utm_source=n8n)"
+        "content": "## Your competitors' new posts in Slack, every morning\n\nYouTube, Instagram, TikTok, X, LinkedIn, Threads, Facebook, Reddit and more, in one message.\n\n### How it works\n1. Every morning it takes the accounts listed in **Settings**.\n2. **Social Scraper** reads what each one posted since the morning before.\n3. Reposts of others are left out.\n4. **Slack** gets one message with the new posts, their numbers and links. Nothing new: no message.\n\n### Setup\n- [ ] Make a free key at [socialscraper.ai](https://socialscraper.ai/signup?utm_source=n8n): 100 credits, no card. Add it as a **Bearer Auth** credential in **Read posts**.\n- [ ] List the accounts in **Settings**: links to their profiles, with a comma between them.\n- [ ] Add your Slack credential in both Slack steps and pick the channel.\n- [ ] Run it once by hand: it sends the last day's posts. To look before you connect Slack, open **Gather into one message** and press **Execute step**.\n- [ ] Press **Publish** (in an older n8n, switch it to Active). 8:00 is in your n8n's time zone: change it in the workflow's settings.\n\n### What it costs\n2 to 10 credits for each account that posted, by network; nothing for one that did not. The three sample accounts took 6 credits on 1 January 2027: about 20 cents a month at that rate.\n\n[Guide](https://socialscraper.ai/docs/n8n?utm_source=n8n)"
       }
     },
     {
@@ -26,7 +26,7 @@
         -340
       ],
       "parameters": {
-        "width": 1100,
+        "width": 1280,
         "height": 720,
         "content": "## Read each account\nAn account that cannot be read does not stop the others: Slack names it.",
         "color": 7
@@ -38,13 +38,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1060,
+        1240,
         -340
       ],
       "parameters": {
-        "width": 880,
+        "width": 680,
         "height": 720,
-        "content": "## Keep only what is new\nRemembers the posts of earlier runs.",
+        "content": "## Put the posts together",
         "color": 7
       }
     },
@@ -99,12 +99,35 @@
             {
               "id": "accounts",
               "name": "accounts",
-              "value": "[\"https://www.youtube.com/@n8n-io\", \"https://bsky.app/profile/bsky.app\", \"https://www.reddit.com/r/automation/\"]",
-              "type": "array"
+              "value": "https://www.youtube.com/@n8n-io, https://bsky.app/profile/bsky.app, https://www.reddit.com/r/automation/",
+              "type": "string"
             }
           ]
         },
         "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "make-a-list",
+      "name": "Make a list",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "accounts",
+              "name": "accounts",
+              "value": "={{ $json.accounts.split(/[\\s,]+/).filter(Boolean) }}",
+              "type": "array"
+            }
+          ]
+        },
         "options": {}
       }
     },
@@ -114,7 +137,7 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        400,
+        600,
         0
       ],
       "parameters": {
@@ -130,7 +153,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        620,
+        800,
         0
       ],
       "parameters": {
@@ -146,7 +169,11 @@
             },
             {
               "name": "since",
-              "value": "={{ $now.minus({ days: 2 }).toUTC().toISO() }}"
+              "value": "={{ $now.minus({ days: 1 }).toUTC().toISO() }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
             }
           ]
         },
@@ -169,7 +196,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        820,
+        1000,
         0
       ],
       "parameters": {
@@ -203,7 +230,7 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        1120,
+        1300,
         -100
       ],
       "parameters": {
@@ -217,7 +244,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        1330,
+        1510,
         -100
       ],
       "parameters": {
@@ -245,28 +272,12 @@
       }
     },
     {
-      "id": "skip-posts-already-sent",
-      "name": "Skip posts already sent",
-      "type": "n8n-nodes-base.removeDuplicates",
-      "typeVersion": 2,
-      "position": [
-        1540,
-        -100
-      ],
-      "parameters": {
-        "operation": "removeItemsSeenInPreviousExecutions",
-        "logic": "removeItemsWithAlreadySeenKeyValues",
-        "dedupeValue": "={{ $json.network }}:{{ $json.id }}",
-        "options": {}
-      }
-    },
-    {
       "id": "gather-into-one-message",
       "name": "Gather into one message",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        1750,
+        1720,
         -100
       ],
       "parameters": {
@@ -337,6 +348,17 @@
       "main": [
         [
           {
+            "node": "Make a list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make a list": {
+      "main": [
+        [
+          {
             "node": "One at a time",
             "type": "main",
             "index": 0
@@ -396,17 +418,6 @@
       ]
     },
     "Skip reposts": {
-      "main": [
-        [
-          {
-            "node": "Skip posts already sent",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Skip posts already sent": {
       "main": [
         [
           {

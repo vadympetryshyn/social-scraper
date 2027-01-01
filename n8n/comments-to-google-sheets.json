@@ -13,7 +13,7 @@
       "parameters": {
         "width": 520,
         "height": 680,
-        "content": "## Save the comments of any post or video to Google Sheets\n\nWorks with links from YouTube, TikTok, Instagram, Reddit, X, LinkedIn, Facebook and more.\n\n### How it works\n1. You put the link of a public post in **Settings**.\n2. **Social Scraper** reads up to 100 of its comments.\n3. Each comment becomes a row: text, likes, replies, author, date and link. Run it again and the rows are updated, not doubled.\n\n### Setup\n- [ ] Make a free key at [socialscraper.ai](https://socialscraper.ai/signup?utm_source=n8n): 100 credits, no card. Add it as a **Bearer Auth** credential in **Read comments** and **Ask again**.\n- [ ] Make a sheet with this header row: `id, comment, likes, replies, author, date, link`\n- [ ] Pick the sheet in **Save comments** and add your Google Sheets credential.\n- [ ] Put the link in **Settings** and run it.\n\n### What it costs\nPaid by the page: 100 YouTube comments were 10 credits, about one cent. `maxCredits` is the most one run may spend. A failed or empty read is free.\n\n[Guide](https://socialscraper.ai/docs/n8n?utm_source=n8n)"
+        "content": "## Save the comments of any post or video to Google Sheets\n\nWorks with links from YouTube, TikTok, Instagram, Reddit, X, LinkedIn, Facebook and more.\n\n### How it works\n1. You put the link of a public post in **Settings**.\n2. **Social Scraper** reads up to 100 of its comments.\n3. Each comment becomes a row: text, likes, replies, author, date and link. Run it again and the rows are updated, not doubled.\n\n### Setup\n- [ ] Make a free key at [socialscraper.ai](https://socialscraper.ai/signup?utm_source=n8n): 100 credits, no card. Add it as a **Bearer Auth** credential in **Read comments** and **Ask again**.\n- [ ] Make a sheet with this header row: `id, comment, likes, replies, author, date, link`\n- [ ] In **Save comments** add your Google Sheets credential, then pick the sheet.\n- [ ] Put the link in **Settings** and run it. To look before you connect Google, open **One row per comment** and press **Execute step**.\n\n### What it costs\nPaid by the page: 100 YouTube comments were 10 credits, about one cent. `maxCredits` is the most one run may spend. A failed or empty read is free.\n\n[Guide](https://socialscraper.ai/docs/n8n?utm_source=n8n)"
       }
     },
     {
@@ -44,7 +44,7 @@
       "parameters": {
         "width": 500,
         "height": 680,
-        "content": "## One row per comment\nAn empty cell means the network does not show that number.",
+        "content": "## One row per comment\nAn empty cell means the network does not show that number. YouTube gives only rough dates and likes.",
         "color": 7
       }
     },
