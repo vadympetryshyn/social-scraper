@@ -366,25 +366,35 @@ class Client(Caller):
         network: Network,
         *,
         region: str | None = None,
-        kind: Literal["growing", "seasonal", "top_month", "top_year", "top_ads"] | None = None,
+        query: str | None = None,
+        kind: Literal["growing", "seasonal", "top_month", "top_year", "hashtags", "videos", "top_ads", "themes"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
         max_age_s: int | None = None,
     ) -> GetTrendingAnswer:
-        """What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. Instagram's are the reels of the last week its Reels tab shows, the most liked first, one list for all countries. What is trending in a subject is a search. TikTok's `kind=top_ads`: the ads it ranks best in a country.
+        """What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. Instagram's are the reels of the last week its Reels tab shows, the most liked first, one list for all countries. With `query` it is what is trending in a subject, grouped into themes. TikTok's, left out: the hashtags its Creative Center ranks in a country over the last 7 days, with their growth; `kind=videos` what its feed shows a new visitor there, `kind=top_ads` the ads it ranks best.
 
         region: Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv.
+        query: What is trending in a subject (on Instagram, TikTok): its words, as people write them (AI, skincare, n8n). The network's most
+            seen posts of the last 7 days for them, grouped into the themes people post about now, each with a summary, its posts' numbers
+            (counted over the posts read, not the whole network), how fast they are seen, a shared hashtag or sound, and its 3 fastest
+            posts; then sounds many of them use. With `region` (TikTok), only posts made in that country.
         kind: Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the
-            last month or year. Left out: `growing`, what is searched ever more. TikTok's `top_ads`: the ads its Creative Center ranks best
-            in the country over the last 30 days, about 20 a page, each with its brand, industry, aim, budget level, likes, video and where
-            its clicks stand among ads (`ctr_top_percent`); no word narrows them.
+            last month or year. Left out: `growing`, what is searched ever more. TikTok's lists: left out, `hashtags`: the hashtags its
+            Creative Center ranks in the country over the last 7 days, overall and in 15 industries, each with its posts, views, growth,
+            stage, daily curve, industries and top creators; TikTok ranks them once a day, so the answer is of its latest ranking
+            (`fetched_at` its time) and `max_age_s` does not apply. `videos`: the videos its feed shows a new visitor in the country now, of
+            the last two weeks. `top_ads`: the ads its Creative Center ranks best in the country over the last 30 days, about 20 a page,
+            each with its brand, industry, aim, budget level, likes, video and where its clicks stand among ads (`ctr_top_percent`); no word
+            narrows them. `themes`: set by itself with `query`.
         limit: Most items to return. A page may hold fewer.
         cursor: From the previous answer: goes on after it.
         max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
             anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
         """
         given = {
-            "network": network, "region": region, "kind": kind, "limit": limit, "cursor": cursor, "max_age_s": max_age_s,
+            "network": network, "region": region, "query": query, "kind": kind, "limit": limit, "cursor": cursor, "max_age_s":
+            max_age_s,
         }
         return self._call("GET", "/v1/trending", given)
 
@@ -558,8 +568,9 @@ class Client(Caller):
         watch: What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words
             (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
             Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
-            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out.
-        region: With watch=trends: a country, such as PL.
+            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in
+            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out.
+        region: With watch=trends: a country, such as PL; with `queries`, only posts made there.
         reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
             only posts that come to it, such as 100,000 views.
         look: AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow
@@ -648,8 +659,9 @@ class Client(Caller):
         watch: What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words
             (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
             Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
-            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out.
-        region: With watch=trends: a country, such as PL.
+            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in
+            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out.
+        region: With watch=trends: a country, such as PL; with `queries`, only posts made there.
         reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
             only posts that come to it, such as 100,000 views.
         look: AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow
@@ -758,8 +770,9 @@ class Client(Caller):
         watch: What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words
             (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
             Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that
-            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out.
-        region: With watch=trends: a country, such as PL.
+            come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in
+            a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out.
+        region: With watch=trends: a country, such as PL; with `queries`, only posts made there.
         reach: With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`:
             only posts that come to it, such as 100,000 views.
         look: AI also sees the pictures and stills of the videos, for a `condition` or `write` about what is shown, such as `there is a cow

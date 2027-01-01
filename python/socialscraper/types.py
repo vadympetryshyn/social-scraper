@@ -9,9 +9,9 @@ __all__ = [
     "Counts", "DayOfUse", "Description", "Error", "EventOut", "Events", "EventsMeta", "File", "FilterOffer", "Frame", "GetMediaAnswer",
     "GetPostAnswer", "GetProfileAnswer", "GetProfilesAnswer", "GetRelationAnswer", "GetTranscriptAnswer", "GetTrendingAnswer",
     "GetVideoAnswer", "Interest", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer",
-    "ManyAnswer", "Media", "Meta", "Metrics", "Missing", "Number", "Offer", "Page", "PlaceOut", "Post", "PostFiles", "Preview",
-    "PreviewAnswer", "Previewed", "Profile", "Reach", "Relation", "Scene", "SearchAnswer", "Segment", "Spent", "TestAnswer",
-    "Transcript", "Trend", "Tried", "Usage", "Video",
+    "ManyAnswer", "Media", "Meta", "Metrics", "Missing", "Named", "Number", "Offer", "Page", "PlaceOut", "Point", "Post", "PostFiles",
+    "Preview", "PreviewAnswer", "Previewed", "Profile", "Reach", "Relation", "Sample", "Scene", "SearchAnswer", "Segment", "Spent",
+    "TestAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
 ]
 
 Network = Literal[
@@ -64,6 +64,8 @@ class AlertOut(TypedDict):
     region: str | None
     places: list[PlaceOut]
     condition: str | None
+    #: The language AI writes in for this alert: its reasons, and the themes of trends in a subject.
+    condition_language: str | None
     breakout: float | None
     reach: Reach | None
     look: bool
@@ -515,6 +517,8 @@ class Meta(TypedDict):
     reached: str | None
     #: Rows left out of this view, such as those with no public address.
     left_out: int | None
+    #: Of trends in a subject: the posts its themes were found among.
+    sample: Sample | None
 
 
 class Metrics(TypedDict):
@@ -540,6 +544,11 @@ class Missing(TypedDict):
     code: str
     #: The same in words.
     reason: str
+
+
+class Named(TypedDict):
+    name: str
+    url: str | None
 
 
 class Number(TypedDict):
@@ -582,6 +591,13 @@ class PlaceOut(TypedDict):
     number: int | None
     #: The number it waited for has come: this place is read no more.
     reached: bool
+
+
+class Point(TypedDict):
+    #: The day, such as 2026-12-30.
+    date: str
+    #: 0 to 100, where 100 is its busiest day of the window.
+    value: float
 
 
 class Post(TypedDict):
@@ -707,6 +723,15 @@ class Relation(TypedDict):
     followed_by: bool | None
 
 
+class Sample(TypedDict):
+    #: The posts read were posted from then on.
+    since: str
+    #: Posts the network gave for the words.
+    read: int
+    #: Of them, those of the window, over the network's floor of views and of the country asked: what the themes count.
+    kept: int
+
+
 class Scene(TypedDict):
     start_s: float
     end_s: float | None
@@ -751,14 +776,41 @@ class Trend(TypedDict):
     #: What row this is: `post`, `profile`, `comment`, `trend` or `job`.
     type: Literal["trend"]
     network: Network
+    #: What it is: `topic` (a network's topic, or a theme grouped from posts on a subject), `hashtag`, `sound`, `search` (a phrase
+    #: people search), `post` (one post, where the list is of posts) or `stream`.
+    kind: Literal["topic", "hashtag", "sound", "search", "post", "stream"] | None
     name: str
     url: str | None
     description: str | None
+    #: A theme's one line of what people post in it, written by a model from its posts.
+    summary: str | None
+    #: How many posts carry it: the network's count, or for a theme, of the posts read in the window.
     posts: int | None
-    #: How many times its posts were seen in all, where the network counts it: TikTok's hashtags.
+    #: How many times its posts were seen in all, where the network counts it (TikTok's hashtags), or for a theme, the views of its
+    #: posts read.
     views: int | None
+    #: Its change over the window in percent, where the network measures it.
+    growth: float | None
+    #: Where it stands, only where the network measures it.
+    stage: Literal["rising", "peak", "steady", "falling"] | None
+    #: The network's categories it ranks in: TikTok Creative Center's industries.
+    industry: list[str]
+    #: Its popularity day by day over the window, oldest first, where the network gives it.
+    curve: list[Point]
+    #: Views an hour since posting: the median of a theme's posts read, or of the one post.
+    speed: float | None
+    #: When its newest post read was posted.
+    latest_at: str | None
+    #: A theme's leading hashtag among its posts.
+    hashtag: Named | None
+    #: A sound two or more of a theme's posts use.
+    sound: Named | None
+    #: Accounts the network names as its top creators.
+    creators: list[Author]
     rank: int | None
     post: Post | None
+    #: Up to three posts that carry it, the fastest first.
+    examples: list[Post]
     #: A search's interest month by month over two years, oldest first, where the network gives it: Pinterest's searches found with
     #: kind=hashtags.
     history: list[Interest]

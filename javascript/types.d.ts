@@ -41,6 +41,8 @@ export interface AlertOut {
   region: string | null;
   places: PlaceOut[];
   condition: string | null;
+  /** The language AI writes in for this alert: its reasons, and the themes of trends in a subject. */
+  condition_language: string | null;
   breakout: number | null;
   reach: Reach | null;
   look: boolean;
@@ -486,6 +488,8 @@ export interface Meta {
   reached: string | null;
   /** Rows left out of this view, such as those with no public address. */
   left_out: number | null;
+  /** Of trends in a subject: the posts its themes were found among. */
+  sample: Sample | null;
 }
 
 export interface Metrics {
@@ -507,6 +511,11 @@ export interface Missing {
   code: string;
   /** The same in words. */
   reason: string;
+}
+
+export interface Named {
+  name: string;
+  url: string | null;
 }
 
 export interface Number {
@@ -549,6 +558,13 @@ export interface PlaceOut {
   number: number | null;
   /** The number it waited for has come: this place is read no more. */
   reached: boolean;
+}
+
+export interface Point {
+  /** The day, such as 2026-12-30. */
+  date: string;
+  /** 0 to 100, where 100 is its busiest day of the window. */
+  value: number;
 }
 
 export interface Post {
@@ -672,6 +688,15 @@ export interface Relation {
   followed_by: boolean | null;
 }
 
+export interface Sample {
+  /** The posts read were posted from then on. */
+  since: string;
+  /** Posts the network gave for the words. */
+  read: number;
+  /** Of them, those of the window, over the network's floor of views and of the country asked: what the themes count. */
+  kept: number;
+}
+
 export interface Scene {
   start_s: number;
   end_s: number | null;
@@ -716,14 +741,39 @@ export interface Trend {
   /** What row this is: `post`, `profile`, `comment`, `trend` or `job`. */
   type: "trend";
   network: Network;
+  /** What it is: `topic` (a network's topic, or a theme grouped from posts on a subject), `hashtag`, `sound`, `search` (a phrase people search), `post` (one post, where the list is of posts) or `stream`. */
+  kind: "topic" | "hashtag" | "sound" | "search" | "post" | "stream" | null;
   name: string;
   url: string | null;
   description: string | null;
+  /** A theme's one line of what people post in it, written by a model from its posts. */
+  summary: string | null;
+  /** How many posts carry it: the network's count, or for a theme, of the posts read in the window. */
   posts: number | null;
-  /** How many times its posts were seen in all, where the network counts it: TikTok's hashtags. */
+  /** How many times its posts were seen in all, where the network counts it (TikTok's hashtags), or for a theme, the views of its posts read. */
   views: number | null;
+  /** Its change over the window in percent, where the network measures it. */
+  growth: number | null;
+  /** Where it stands, only where the network measures it. */
+  stage: "rising" | "peak" | "steady" | "falling" | null;
+  /** The network's categories it ranks in: TikTok Creative Center's industries. */
+  industry: string[];
+  /** Its popularity day by day over the window, oldest first, where the network gives it. */
+  curve: Point[];
+  /** Views an hour since posting: the median of a theme's posts read, or of the one post. */
+  speed: number | null;
+  /** When its newest post read was posted. */
+  latest_at: string | null;
+  /** A theme's leading hashtag among its posts. */
+  hashtag: Named | null;
+  /** A sound two or more of a theme's posts use. */
+  sound: Named | null;
+  /** Accounts the network names as its top creators. */
+  creators: Author[];
   rank: number | null;
   post: Post | null;
+  /** Up to three posts that carry it, the fastest first. */
+  examples: Post[];
   /** A search's interest month by month over two years, oldest first, where the network gives it: Pinterest's searches found with kind=hashtags. */
   history: Interest[];
 }
@@ -962,13 +1012,15 @@ export interface Calls {
     /** From the previous answer: goes on after it. */
     cursor?: string | null;
   }): Promise<SearchAnswer>;
-  /** What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. Instagram's are the reels of the last week its Reels tab shows, the most liked first, one list for all countries. What is trending in a subject is a search. TikTok's `kind=top_ads`: the ads it ranks best in a country. */
+  /** What a network shows as trending now, in a country or, on X, a city where `region` is offered. YouTube has no trending page since 2025: its lists are music, trailers and games. Instagram's are the reels of the last week its Reels tab shows, the most liked first, one list for all countries. With `query` it is what is trending in a subject, grouped into themes. TikTok's, left out: the hashtags its Creative Center ranks in a country over the last 7 days, with their growth; `kind=videos` what its feed shows a new visitor there, `kind=top_ads` the ads it ranks best. */
   getTrending(question: {
     network: Network;
     /** Two-letter country code, where offered; on X also a city, such as London, New York or Kyiv. */
     region?: string | null;
-    /** Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the last month or year. Left out: `growing`, what is searched ever more. TikTok's `top_ads`: the ads its Creative Center ranks best in the country over the last 30 days, about 20 a page, each with its brand, industry, aim, budget level, likes, video and where its clicks stand among ads (`ctr_top_percent`); no word narrows them. */
-    kind?: "growing" | "seasonal" | "top_month" | "top_year" | "top_ads" | null;
+    /** What is trending in a subject (on Instagram, TikTok): its words, as people write them (AI, skincare, n8n). The network's most seen posts of the last 7 days for them, grouped into the themes people post about now, each with a summary, its posts' numbers (counted over the posts read, not the whole network), how fast they are seen, a shared hashtag or sound, and its 3 fastest posts; then sounds many of them use. With `region` (TikTok), only posts made in that country. */
+    query?: string | null;
+    /** Pinterest's other lists: `seasonal` what is searched about now every year, `top_month` and `top_year` the most searched of the last month or year. Left out: `growing`, what is searched ever more. TikTok's lists: left out, `hashtags`: the hashtags its Creative Center ranks in the country over the last 7 days, overall and in 15 industries, each with its posts, views, growth, stage, daily curve, industries and top creators; TikTok ranks them once a day, so the answer is of its latest ranking (`fetched_at` its time) and `max_age_s` does not apply. `videos`: the videos its feed shows a new visitor in the country now, of the last two weeks. `top_ads`: the ads its Creative Center ranks best in the country over the last 30 days, about 20 a page, each with its brand, industry, aim, budget level, likes, video and where its clicks stand among ads (`ctr_top_percent`); no word narrows them. `themes`: set by itself with `query`. */
+    kind?: "growing" | "seasonal" | "top_month" | "top_year" | "hashtags" | "videos" | "top_ads" | "themes" | null;
     /** Most items to return. A page may hold fewer. */
     limit?: number;
     /** From the previous answer: goes on after it. */
@@ -1070,9 +1122,9 @@ export interface Calls {
   /** Watch accounts, posts, profiles, numbers, trends, or words in several networks, and be told of what matters. */
   createAlert(question?: {
     name?: string | null;
-    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out. */
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out. */
     watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
-    /** With watch=trends: a country, such as PL. */
+    /** With watch=trends: a country, such as PL; with `queries`, only posts made there. */
     region?: string | null;
     /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
     reach?: Reach | null;
@@ -1130,9 +1182,9 @@ export interface Calls {
   /** What stands there now as this alert would treat it. Nothing is saved or sent. It costs one check, and 1 credit for each post AI reads, 10 at most, 3 where it sees the pictures. */
   previewAlert(question?: {
     name?: string | null;
-    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out. */
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out. */
     watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
-    /** With watch=trends: a country, such as PL. */
+    /** With watch=trends: a country, such as PL; with `queries`, only posts made there. */
     region?: string | null;
     /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
     reach?: Reach | null;
@@ -1203,9 +1255,9 @@ export interface Calls {
   updateAlert(question: {
     alert_id: string;
     name?: string | null;
-    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`. `posts` when left out. */
+    /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `posts` when left out. */
     watch?: "posts" | "replies" | "comments" | "ads" | "followers" | "following" | "profile" | "numbers" | "accounts" | "jobs" | "trends" | null;
-    /** With watch=trends: a country, such as PL. */
+    /** With watch=trends: a country, such as PL; with `queries`, only posts made there. */
     region?: string | null;
     /** With watch=numbers: tell when the number of the account or post in `targets` comes to this. With watch=posts and `targets`: only posts that come to it, such as 100,000 views. */
     reach?: Reach | null;

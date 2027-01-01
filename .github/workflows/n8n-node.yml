@@ -21,7 +21,9 @@ jobs:
         with: { node-version: 24, registry-url: 'https://registry.npmjs.org' }
       - name: The tag is the package's version
         if: github.event_name == 'push'
-        run: test "$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME#n8n-node-v}"
+        run: |
+          test "$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME#n8n-node-v}"
+          grep -q "PACKAGE_VERSION = '${GITHUB_REF_NAME#n8n-node-v}'" nodes/SocialScraper/version.ts
       - run: npm ci
       - run: npm run lint
       - run: npm run build
