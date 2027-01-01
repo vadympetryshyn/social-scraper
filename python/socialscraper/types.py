@@ -64,7 +64,7 @@ class AlertOut(TypedDict):
     region: str | None
     places: list[PlaceOut]
     condition: str | None
-    #: The language AI writes in for this alert: its reasons, the themes of trends in a subject, a report of problems.
+    #: The language AI writes in for this monitor: its reasons, the themes of trends in a subject, a report of problems.
     condition_language: str | None
     breakout: float | None
     reach: Reach | None
@@ -221,7 +221,7 @@ class Choice(TypedDict):
     filters: dict[str, FilterOffer]
     #: A sort given only when the call carries more: a filter to give, or `full_name`, words that are a person's first and last name.
     needs: dict[str, list[str]]
-    #: An alert can watch the newest of these posts here: an account's or a community's, or a search's.
+    #: A monitor can watch the newest of these posts here: an account's or a community's, or a search's.
     watch: bool
 
 
@@ -254,7 +254,7 @@ class Counts(TypedDict):
 
 class DayOfUse(TypedDict):
     day: str
-    #: `alert_post`: posts that alerts found, `alert_ai`: posts AI read for them, `alert_check`: checks of their places.
+    #: `alert_post`: posts that monitors found, `alert_ai`: posts AI read for them, `alert_check`: checks of their places.
     operation: str
     calls: int
     credits: int
@@ -281,7 +281,7 @@ class Error(TypedDict):
 
 
 class EventOut(TypedDict):
-    #: Whether it meets what the alert asks for. Null: nothing was asked, or AI could not answer.
+    #: Whether it meets what the monitor asks for. Null: nothing was asked, or AI could not answer.
     matched: bool | None
     #: Why, in one sentence.
     reason: str | None
@@ -656,7 +656,7 @@ class PreviewAnswer(TypedDict):
 
 
 class Previewed(TypedDict):
-    #: Whether it meets what the alert asks for. Null: nothing was asked, or AI could not answer.
+    #: Whether it meets what the monitor asks for. Null: nothing was asked, or AI could not answer.
     matched: bool | None
     #: Why, in one sentence.
     reason: str | None
@@ -680,7 +680,7 @@ class Problem(TypedDict):
     posts: int
     #: Comments under those posts in all.
     comments: int
-    #: In how many of this alert's reports it stood, this one counted: 1 is new.
+    #: In how many of this monitor's reports it stood, this one counted: 1 is new.
     reports: int
     #: What they do about it today, and where that falls short.
     now: str | None
@@ -740,7 +740,7 @@ class Reach(TypedDict):
     value: int
     #: `down`: tell when it falls below.
     direction: Literal["up", "down"]
-    #: Tell at each further `value` too: every 1,000 followers. Else once, and the alert is done.
+    #: Tell at each further `value` too: every 1,000 followers. Else once, and the monitor is done.
     every: bool
 
 
@@ -792,7 +792,7 @@ class Spent(TypedDict):
 
 
 class TestAnswer(TypedDict):
-    #: One for each of the alert's channels.
+    #: One for each of the monitor's channels.
     data: list[Tried]
 
 

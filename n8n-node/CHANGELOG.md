@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- The Alert resource is called Monitor, as on the site; workflows made before keep working unchanged.
+
 ## 0.1.3
 
 - Alert → Create and Update can watch Problems: a weekly report of what people complain about in the communities, accounts or words you name, with how many people have each problem and their quotes.

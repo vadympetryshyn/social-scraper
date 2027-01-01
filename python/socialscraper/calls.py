@@ -542,7 +542,7 @@ class Client(Caller):
         return self._call("POST", f"/v1/batches/{_part(batch_id)}/stop")
 
     def list_alerts(self) -> AlertsAnswer:
-        """List alerts"""
+        """List monitors"""
         return self._call("GET", "/v1/alerts")
 
     def create_alert(
@@ -557,6 +557,7 @@ class Client(Caller):
         queries: list[str] | None = KEEP,
         networks: list[Network] | None | list[str] = KEEP,
         condition: str | None = KEEP,
+        condition_language: str | None = KEEP,
         breakout: float | None = KEEP,
         write: str | None = KEEP,
         transcript: bool | None = KEEP,
@@ -601,30 +602,34 @@ class Client(Caller):
         networks: Where to search for `queries`, or whose trends to watch.
         condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
             asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
-            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the
-            report's.
+            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`.
+        condition_language: The language AI writes to the user in, by its English name, such as Ukrainian: a report of problems, the themes
+            of trends, its reasons. Give the one the user speaks, also when the posts and `condition` are in another. Left out: that of
+            `condition`, else English.
         breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
             is a good start. For `targets`.
-        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.
+        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. Not with watch=problems,
+            which comes as a written report.
         transcript: Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then
-            written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is
+            written from them. A message holds how they begin, the monitor's page and your webhook all of them. One without captions is
             listened to when it is no longer than 3 minutes.
         every_minutes: Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each
             check is paid, so half as often costs half as much. What one check finds comes in one message. Left out: 60, and with
             watch=problems 10080.
-        hour: The hour a daily or weekly alert comes at, in `timezone`.
+        hour: The hour a daily or weekly monitor writes at, in `timezone`.
         timezone: Such as Europe/Warsaw.
         email: Send to the account's email. On when no other way is given.
         telegram: Send to the Telegram chat connected in the dashboard.
         slack_url: A Slack incoming webhook: https://hooks.slack.com/services/...
         discord_url: A Discord channel's webhook: https://discord.com/api/webhooks/...
         webhook_url: An https address that gets a signed POST for each event.
-        language: With `queries`: only posts in this language.
+        language: With `queries`: only posts in this language, on a network whose search can tell it (not Reddit). The language AI writes in
+            is `condition_language`.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
         min_views: With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches
             TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it
-            when the alert begins are not told, and a video never among the most liked is not seen.
+            when the monitor begins are not told, and a video never among the most liked is not seen.
         min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
             It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
@@ -634,11 +639,11 @@ class Client(Caller):
         """
         given = {
             "name": name, "watch": watch, "region": region, "reach": reach, "look": look, "targets": targets, "queries":
-            queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
-            transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
-            telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers": min_followers, "author": author,
-            "community": community, "no_replies": no_replies, "mute": mute,
+            queries, "networks": networks, "condition": condition, "condition_language": condition_language, "breakout":
+            breakout, "write": write, "transcript": transcript, "every_minutes": every_minutes, "hour": hour, "timezone":
+            timezone, "email": email, "telegram": telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url":
+            webhook_url, "language": language, "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers":
+            min_followers, "author": author, "community": community, "no_replies": no_replies, "mute": mute,
         }
         return self._call("POST", "/v1/alerts", None, {k: v for k, v in given.items() if v is not KEEP})
 
@@ -654,6 +659,7 @@ class Client(Caller):
         queries: list[str] | None = KEEP,
         networks: list[Network] | None | list[str] = KEEP,
         condition: str | None = KEEP,
+        condition_language: str | None = KEEP,
         breakout: float | None = KEEP,
         write: str | None = KEEP,
         transcript: bool | None = KEEP,
@@ -675,7 +681,7 @@ class Client(Caller):
         no_replies: bool | None = KEEP,
         mute: list[str] | None = KEEP,
     ) -> PreviewAnswer:
-        """What stands there now as this alert would treat it. Nothing is saved or sent. It costs one check, and 1 credit for each post AI reads, 10 at most, 3 where it sees the pictures.
+        """What stands there now as this monitor would treat it. Nothing is saved or sent. It costs one check, and 1 credit for each post AI reads, 10 at most, 3 where it sees the pictures.
 
         watch: What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words
             (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
@@ -698,30 +704,34 @@ class Client(Caller):
         networks: Where to search for `queries`, or whose trends to watch.
         condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
             asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
-            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the
-            report's.
+            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`.
+        condition_language: The language AI writes to the user in, by its English name, such as Ukrainian: a report of problems, the themes
+            of trends, its reasons. Give the one the user speaks, also when the posts and `condition` are in another. Left out: that of
+            `condition`, else English.
         breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
             is a good start. For `targets`.
-        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.
+        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. Not with watch=problems,
+            which comes as a written report.
         transcript: Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then
-            written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is
+            written from them. A message holds how they begin, the monitor's page and your webhook all of them. One without captions is
             listened to when it is no longer than 3 minutes.
         every_minutes: Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each
             check is paid, so half as often costs half as much. What one check finds comes in one message. Left out: 60, and with
             watch=problems 10080.
-        hour: The hour a daily or weekly alert comes at, in `timezone`.
+        hour: The hour a daily or weekly monitor writes at, in `timezone`.
         timezone: Such as Europe/Warsaw.
         email: Send to the account's email. On when no other way is given.
         telegram: Send to the Telegram chat connected in the dashboard.
         slack_url: A Slack incoming webhook: https://hooks.slack.com/services/...
         discord_url: A Discord channel's webhook: https://discord.com/api/webhooks/...
         webhook_url: An https address that gets a signed POST for each event.
-        language: With `queries`: only posts in this language.
+        language: With `queries`: only posts in this language, on a network whose search can tell it (not Reddit). The language AI writes in
+            is `condition_language`.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
         min_views: With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches
             TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it
-            when the alert begins are not told, and a video never among the most liked is not seen.
+            when the monitor begins are not told, and a video never among the most liked is not seen.
         min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
             It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
@@ -731,11 +741,11 @@ class Client(Caller):
         """
         given = {
             "name": name, "watch": watch, "region": region, "reach": reach, "look": look, "targets": targets, "queries":
-            queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
-            transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
-            telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers": min_followers, "author": author,
-            "community": community, "no_replies": no_replies, "mute": mute,
+            queries, "networks": networks, "condition": condition, "condition_language": condition_language, "breakout":
+            breakout, "write": write, "transcript": transcript, "every_minutes": every_minutes, "hour": hour, "timezone":
+            timezone, "email": email, "telegram": telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url":
+            webhook_url, "language": language, "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers":
+            min_followers, "author": author, "community": community, "no_replies": no_replies, "mute": mute,
         }
         return self._call("POST", "/v1/alerts/preview", None, {k: v for k, v in given.items() if v is not KEEP}, keyed=True)
 
@@ -747,14 +757,14 @@ class Client(Caller):
         limit: int | None = None,
         cursor: str | None = None,
     ) -> Events:
-        """What alerts found, newest first
+        """What monitors found, newest first
 
         show: `sent`: what was sent. `skipped`: what AI turned away, with the reason. `all`: both.
         """
         return self._call("GET", "/v1/alerts/events", {"alert_id": alert_id, "show": show, "limit": limit, "cursor": cursor})
 
     def get_alert(self, alert_id: str) -> AlertAnswer:
-        """Get an alert"""
+        """Get a monitor"""
         return self._call("GET", f"/v1/alerts/{_part(alert_id)}")
 
     def update_alert(
@@ -770,6 +780,7 @@ class Client(Caller):
         queries: list[str] | None = KEEP,
         networks: list[Network] | None | list[str] = KEEP,
         condition: str | None = KEEP,
+        condition_language: str | None = KEEP,
         breakout: float | None = KEEP,
         write: str | None = KEEP,
         transcript: bool | None = KEEP,
@@ -792,7 +803,7 @@ class Client(Caller):
         mute: list[str] | None = KEEP,
         paused: bool | None = KEEP,
     ) -> AlertAnswer:
-        """Change, pause or resume an alert
+        """Change, pause or resume a monitor
 
         watch: What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words
             (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X,
@@ -815,29 +826,33 @@ class Client(Caller):
         networks: Where to search for `queries`, or whose trends to watch.
         condition: In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone
             asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the
-            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the
-            report's.
+            reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`.
+        condition_language: The language AI writes to the user in, by its English name, such as Ukrainian: a report of problems, the themes
+            of trends, its reasons. Give the one the user speaks, also when the posts and `condition` are in another. Left out: that of
+            `condition`, else English.
         breakout: Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3
             is a good start. For `targets`.
-        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`.
+        write: What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. Not with watch=problems,
+            which comes as a written report.
         transcript: Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then
-            written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is
+            written from them. A message holds how they begin, the monitor's page and your webhook all of them. One without captions is
             listened to when it is no longer than 3 minutes.
         every_minutes: Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each
             check is paid, so half as often costs half as much. What one check finds comes in one message.
-        hour: The hour a daily or weekly alert comes at, in `timezone`.
+        hour: The hour a daily or weekly monitor writes at, in `timezone`.
         timezone: Such as Europe/Warsaw.
         email: Send to the account's email. On when no other way is given.
         telegram: Send to the Telegram chat connected in the dashboard.
         slack_url: A Slack incoming webhook: https://hooks.slack.com/services/...
         discord_url: A Discord channel's webhook: https://discord.com/api/webhooks/...
         webhook_url: An https address that gets a signed POST for each event.
-        language: With `queries`: only posts in this language.
+        language: With `queries`: only posts in this language, on a network whose search can tell it (not Reddit). The language AI writes in
+            is `condition_language`.
         media: Only posts with this.
         min_likes: With `queries`: only posts with at least this many likes when found.
         min_views: With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches
             TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it
-            when the alert begins are not told, and a video never among the most liked is not seen.
+            when the monitor begins are not told, and a video never among the most liked is not seen.
         min_followers: With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers.
             It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out.
         author: With `queries`: only posts by this account.
@@ -847,16 +862,16 @@ class Client(Caller):
         """
         given = {
             "name": name, "watch": watch, "region": region, "reach": reach, "look": look, "targets": targets, "queries":
-            queries, "networks": networks, "condition": condition, "breakout": breakout, "write": write, "transcript":
-            transcript, "every_minutes": every_minutes, "hour": hour, "timezone": timezone, "email": email, "telegram":
-            telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url": webhook_url, "language": language,
-            "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers": min_followers, "author": author,
-            "community": community, "no_replies": no_replies, "mute": mute, "paused": paused,
+            queries, "networks": networks, "condition": condition, "condition_language": condition_language, "breakout":
+            breakout, "write": write, "transcript": transcript, "every_minutes": every_minutes, "hour": hour, "timezone":
+            timezone, "email": email, "telegram": telegram, "slack_url": slack_url, "discord_url": discord_url, "webhook_url":
+            webhook_url, "language": language, "media": media, "min_likes": min_likes, "min_views": min_views, "min_followers":
+            min_followers, "author": author, "community": community, "no_replies": no_replies, "mute": mute, "paused": paused,
         }
         return self._call("PATCH", f"/v1/alerts/{_part(alert_id)}", None, {k: v for k, v in given.items() if v is not KEEP})
 
     def delete_alert(self, alert_id: str) -> None:
-        """Delete an alert and its feed"""
+        """Delete a monitor and its feed"""
         return self._call("DELETE", f"/v1/alerts/{_part(alert_id)}")
 
     def test_alert(self, alert_id: str) -> TestAnswer:

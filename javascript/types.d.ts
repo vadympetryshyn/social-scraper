@@ -41,7 +41,7 @@ export interface AlertOut {
   region: string | null;
   places: PlaceOut[];
   condition: string | null;
-  /** The language AI writes in for this alert: its reasons, the themes of trends in a subject, a report of problems. */
+  /** The language AI writes in for this monitor: its reasons, the themes of trends in a subject, a report of problems. */
   condition_language: string | null;
   breakout: number | null;
   reach: Reach | null;
@@ -195,7 +195,7 @@ export interface Choice {
   filters: Record<string, FilterOffer>;
   /** A sort given only when the call carries more: a filter to give, or `full_name`, words that are a person's first and last name. */
   needs: Record<string, string[]>;
-  /** An alert can watch the newest of these posts here: an account's or a community's, or a search's. */
+  /** A monitor can watch the newest of these posts here: an account's or a community's, or a search's. */
   watch: boolean;
 }
 
@@ -228,7 +228,7 @@ export interface Counts {
 
 export interface DayOfUse {
   day: string;
-  /** `alert_post`: posts that alerts found, `alert_ai`: posts AI read for them, `alert_check`: checks of their places. */
+  /** `alert_post`: posts that monitors found, `alert_ai`: posts AI read for them, `alert_check`: checks of their places. */
   operation: string;
   calls: number;
   credits: number;
@@ -255,7 +255,7 @@ export interface Error {
 }
 
 export interface EventOut {
-  /** Whether it meets what the alert asks for. Null: nothing was asked, or AI could not answer. */
+  /** Whether it meets what the monitor asks for. Null: nothing was asked, or AI could not answer. */
   matched: boolean | null;
   /** Why, in one sentence. */
   reason: string | null;
@@ -621,7 +621,7 @@ export interface PreviewAnswer {
 }
 
 export interface Previewed {
-  /** Whether it meets what the alert asks for. Null: nothing was asked, or AI could not answer. */
+  /** Whether it meets what the monitor asks for. Null: nothing was asked, or AI could not answer. */
   matched: boolean | null;
   /** Why, in one sentence. */
   reason: string | null;
@@ -645,7 +645,7 @@ export interface Problem {
   posts: number;
   /** Comments under those posts in all. */
   comments: number;
-  /** In how many of this alert's reports it stood, this one counted: 1 is new. */
+  /** In how many of this monitor's reports it stood, this one counted: 1 is new. */
   reports: number;
   /** What they do about it today, and where that falls short. */
   now: string | null;
@@ -705,7 +705,7 @@ export interface Reach {
   value: number;
   /** `down`: tell when it falls below. */
   direction?: "up" | "down";
-  /** Tell at each further `value` too: every 1,000 followers. Else once, and the alert is done. */
+  /** Tell at each further `value` too: every 1,000 followers. Else once, and the monitor is done. */
   every?: boolean;
 }
 
@@ -757,7 +757,7 @@ export interface Spent {
 }
 
 export interface TestAnswer {
-  /** One for each of the alert's channels. */
+  /** One for each of the monitor's channels. */
   data: Tried[];
 }
 
@@ -1176,7 +1176,7 @@ export interface Calls {
   stopBatch(question: {
     batch_id: string;
   }): Promise<BatchAnswer>;
-  /** List alerts */
+  /** List monitors */
   listAlerts(): Promise<AlertsAnswer>;
   /** Watch accounts, posts, profiles, numbers, trends, or words in several networks, and be told of what matters. */
   createAlert(question?: {
@@ -1195,17 +1195,19 @@ export interface Calls {
     queries?: string[] | null;
     /** Where to search for `queries`, or whose trends to watch. */
     networks?: Network[] | null | string[];
-    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the report's. */
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`. */
     condition?: string | null;
+    /** The language AI writes to the user in, by its English name, such as Ukrainian: a report of problems, the themes of trends, its reasons. Give the one the user speaks, also when the posts and `condition` are in another. Left out: that of `condition`, else English. */
+    condition_language?: string | null;
     /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
     breakout?: number | null;
-    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. */
+    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. Not with watch=problems, which comes as a written report. */
     write?: string | null;
-    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
+    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the monitor's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
     transcript?: boolean | null;
     /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. Left out: 60, and with watch=problems 10080. */
     every_minutes?: number;
-    /** The hour a daily or weekly alert comes at, in `timezone`. */
+    /** The hour a daily or weekly monitor writes at, in `timezone`. */
     hour?: number | null;
     /** Such as Europe/Warsaw. */
     timezone?: string | null;
@@ -1219,13 +1221,13 @@ export interface Calls {
     discord_url?: string | null;
     /** An https address that gets a signed POST for each event. */
     webhook_url?: string | null;
-    /** With `queries`: only posts in this language. */
+    /** With `queries`: only posts in this language, on a network whose search can tell it (not Reddit). The language AI writes in is `condition_language`. */
     language?: string | null;
     /** Only posts with this. */
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
-    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the alert begins are not told, and a video never among the most liked is not seen. */
+    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the monitor begins are not told, and a video never among the most liked is not seen. */
     min_views?: number | null;
     /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
     min_followers?: number | null;
@@ -1238,7 +1240,7 @@ export interface Calls {
     /** Handles whose posts never come, on any of its networks: neither sent, read by AI nor charged. */
     mute?: string[] | null;
   }): Promise<AlertAnswer>;
-  /** What stands there now as this alert would treat it. Nothing is saved or sent. It costs one check, and 1 credit for each post AI reads, 10 at most, 3 where it sees the pictures. */
+  /** What stands there now as this monitor would treat it. Nothing is saved or sent. It costs one check, and 1 credit for each post AI reads, 10 at most, 3 where it sees the pictures. */
   previewAlert(question?: {
     name?: string | null;
     /** What to tell of. New `posts` (accounts or words), `replies` an account writes, `comments` under a post or with your words (Reddit, Hacker News), `ads` of a page or with your words, `followers` an account gains or whom it starts `following` (X, Bluesky, Mastodon), changes of a `profile` (name, bio, links, verified mark; on Twitch, that a stream began), `numbers` that come to `reach`, new `accounts` or `jobs` (LinkedIn) found by words, new `trends` of `networks`, or with `queries` the trends in a subject: each check groups the words' newly popular posts into a few themes, told in one message. `problems`: what people complain about in `targets` (communities, such as subreddits) or under `queries`: their new posts and top answers are made into a report of up to 6 problems a product or service could solve, each with how many people told of it, quotes with links, and whether it came back. `posts` when left out. */
@@ -1255,17 +1257,19 @@ export interface Calls {
     queries?: string[] | null;
     /** Where to search for `queries`, or whose trends to watch. */
     networks?: Network[] | null | string[];
-    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the report's. */
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`. */
     condition?: string | null;
+    /** The language AI writes to the user in, by its English name, such as Ukrainian: a report of problems, the themes of trends, its reasons. Give the one the user speaks, also when the posts and `condition` are in another. Left out: that of `condition`, else English. */
+    condition_language?: string | null;
     /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
     breakout?: number | null;
-    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. */
+    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. Not with watch=problems, which comes as a written report. */
     write?: string | null;
-    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
+    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the monitor's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
     transcript?: boolean | null;
     /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. Left out: 60, and with watch=problems 10080. */
     every_minutes?: number;
-    /** The hour a daily or weekly alert comes at, in `timezone`. */
+    /** The hour a daily or weekly monitor writes at, in `timezone`. */
     hour?: number | null;
     /** Such as Europe/Warsaw. */
     timezone?: string | null;
@@ -1279,13 +1283,13 @@ export interface Calls {
     discord_url?: string | null;
     /** An https address that gets a signed POST for each event. */
     webhook_url?: string | null;
-    /** With `queries`: only posts in this language. */
+    /** With `queries`: only posts in this language, on a network whose search can tell it (not Reddit). The language AI writes in is `condition_language`. */
     language?: string | null;
     /** Only posts with this. */
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
-    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the alert begins are not told, and a video never among the most liked is not seen. */
+    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the monitor begins are not told, and a video never among the most liked is not seen. */
     min_views?: number | null;
     /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
     min_followers?: number | null;
@@ -1298,7 +1302,7 @@ export interface Calls {
     /** Handles whose posts never come, on any of its networks: neither sent, read by AI nor charged. */
     mute?: string[] | null;
   }): Promise<PreviewAnswer>;
-  /** What alerts found, newest first */
+  /** What monitors found, newest first */
   listEvents(question?: {
     alert_id?: string | null;
     /** `sent`: what was sent. `skipped`: what AI turned away, with the reason. `all`: both. */
@@ -1306,11 +1310,11 @@ export interface Calls {
     limit?: number;
     cursor?: string | null;
   }): Promise<Events>;
-  /** Get an alert */
+  /** Get a monitor */
   getAlert(question: {
     alert_id: string;
   }): Promise<AlertAnswer>;
-  /** Change, pause or resume an alert */
+  /** Change, pause or resume a monitor */
   updateAlert(question: {
     alert_id: string;
     name?: string | null;
@@ -1328,17 +1332,19 @@ export interface Calls {
     queries?: string[] | null;
     /** Where to search for `queries`, or whose trends to watch. */
     networks?: Network[] | null | string[];
-    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`; its language is the report's. */
+    /** In your words, what must be true of a post, comment, account, ad, job, trend or change to reach you, such as `someone asks which tool to use for scheduling posts` or `they sell shoes`. AI reads each and passes on only those that meet it, with the reason. With watch=problems, free: which troubles to look for, such as `only landlords with a few flats`. */
     condition?: string | null;
+    /** The language AI writes to the user in, by its English name, such as Ukrainian: a report of problems, the themes of trends, its reasons. Give the one the user speaks, also when the posts and `condition` are in another. Left out: that of `condition`, else English. */
+    condition_language?: string | null;
     /** Only posts that take off: at least this many times the account's usual views, or likes where the network shows no views. 3 is a good start. For `targets`. */
     breakout?: number | null;
-    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. */
+    /** What AI writes under each post sent, such as `a two-line summary` or `a draft of a helpful reply`. Not with watch=problems, which comes as a written report. */
     write?: string | null;
-    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the alert's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
+    /** Send the words said in a video with it, at the price of `get_transcript`, for posts that are sent. `write` is then written from them. A message holds how they begin, the monitor's page and your webhook all of them. One without captions is listened to when it is no longer than 3 minutes. */
     transcript?: boolean | null;
     /** Minutes between checks, from 1 on: 60 is hourly, 1440 daily, 10080 weekly, on Mondays; past a day, whole days. Each check is paid, so half as often costs half as much. What one check finds comes in one message. */
     every_minutes?: number | null;
-    /** The hour a daily or weekly alert comes at, in `timezone`. */
+    /** The hour a daily or weekly monitor writes at, in `timezone`. */
     hour?: number | null;
     /** Such as Europe/Warsaw. */
     timezone?: string | null;
@@ -1352,13 +1358,13 @@ export interface Calls {
     discord_url?: string | null;
     /** An https address that gets a signed POST for each event. */
     webhook_url?: string | null;
-    /** With `queries`: only posts in this language. */
+    /** With `queries`: only posts in this language, on a network whose search can tell it (not Reddit). The language AI writes in is `condition_language`. */
     language?: string | null;
     /** Only posts with this. */
     media?: "text" | "image" | "video" | "short" | "live" | null;
     /** With `queries`: only posts with at least this many likes when found. */
     min_likes?: number | null;
-    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the alert begins are not told, and a video never among the most liked is not seen. */
+    /** With `queries` on TikTok alone: videos on the words that have come to this many views, such as 100000. It watches TikTok's most liked videos of the last 7 days and tells each once, the first check it is seen past the number; those past it when the monitor begins are not told, and a video never among the most liked is not seen. */
     min_views?: number | null;
     /** With watch=followers or following, or accounts found by `queries`: only accounts with at least this many followers. It is cut for free, before AI reads or anything is charged; an account whose network shows no count is left out. */
     min_followers?: number | null;
@@ -1372,7 +1378,7 @@ export interface Calls {
     mute?: string[] | null;
     paused?: boolean | null;
   }): Promise<AlertAnswer>;
-  /** Delete an alert and its feed */
+  /** Delete a monitor and its feed */
   deleteAlert(question: {
     alert_id: string;
   }): Promise<null>;

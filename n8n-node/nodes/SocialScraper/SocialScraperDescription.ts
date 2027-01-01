@@ -106,7 +106,7 @@ export const resourceProperty: INodeProperties = {
 	default: 'post',
 	options: [
 		{ name: 'Account', value: 'account' },
-		{ name: 'Alert', value: 'alert' },
+		{ name: 'Monitor', value: 'alert' },
 		{ name: 'Batch', value: 'batch' },
 		{ name: 'Comment', value: 'comment' },
 		{ name: 'Follower', value: 'follower' },
@@ -165,13 +165,13 @@ export const operationProperties: INodeProperties[] = [
 		{ name: 'Stop', value: 'stop', action: 'Stop a batch', description: 'Stop it; what was not read is not charged' },
 	]),
 	operation('alert', 'getEvents', [
-		{ name: 'Create', value: 'create', action: 'Create an alert', description: 'Watch accounts or words, and be told of what is new' },
-		{ name: 'Delete', value: 'delete', action: 'Delete an alert', description: 'Delete an alert and what it found' },
-		{ name: 'Get', value: 'get', action: 'Get an alert', description: 'One alert and the price of each check' },
-		{ name: 'Get Events', value: 'getEvents', action: 'Get what alerts found', description: 'What your alerts found, newest first' },
-		{ name: 'Get Many', value: 'getMany', action: 'Get many alerts', description: 'All your alerts' },
-		{ name: 'Pause or Resume', value: 'setState', action: 'Pause or resume an alert', description: 'Stop its checks for a while, or start them again' },
-		{ name: 'Preview', value: 'preview', action: 'Try an alert before making it', description: 'What one check would find now and what it would cost' },
+		{ name: 'Create', value: 'create', action: 'Create a monitor', description: 'Watch accounts or words, and be told of what is new' },
+		{ name: 'Delete', value: 'delete', action: 'Delete a monitor', description: 'Delete a monitor and what it found' },
+		{ name: 'Get', value: 'get', action: 'Get a monitor', description: 'One monitor and the price of each check' },
+		{ name: 'Get Events', value: 'getEvents', action: 'Get what monitors found', description: 'What your monitors found, newest first' },
+		{ name: 'Get Many', value: 'getMany', action: 'Get many monitors', description: 'All your monitors' },
+		{ name: 'Pause or Resume', value: 'setState', action: 'Pause or resume a monitor', description: 'Stop its checks for a while, or start them again' },
+		{ name: 'Preview', value: 'preview', action: 'Try a monitor before making it', description: 'What one check would find now and what it would cost' },
 	]),
 	operation('account', 'getUsage', [
 		{ name: 'Get Networks', value: 'getCapabilities', action: 'Get what works on which network', description: 'Each network, what it offers and the price in credits, free' },
@@ -364,7 +364,7 @@ export const fieldProperties: INodeProperties[] = [
 	},
 	// Alerts
 	{
-		displayName: 'Alert Name or ID',
+		displayName: 'Monitor Name or ID',
 		name: 'alertId',
 		type: 'options',
 		typeOptions: { loadOptionsMethod: 'getAlerts' },
@@ -374,12 +374,12 @@ export const fieldProperties: INodeProperties[] = [
 		...on('alert', ['get', 'delete', 'setState']),
 	},
 	{
-		displayName: 'Alert Name or ID',
+		displayName: 'Monitor Name or ID',
 		name: 'alertId',
 		type: 'options',
 		typeOptions: { loadOptionsMethod: 'getAlerts' },
 		default: '',
-		description: 'Only what this alert found; empty: all of them. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+		description: 'Only what this monitor found; empty: all of them. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 		...on('alert', ['getEvents']),
 	},
 	{

@@ -146,7 +146,7 @@ export function alertFields(show?: IDisplayOptions['show']): INodeProperties[] {
 					name: 'name',
 					type: 'string',
 					default: '',
-					description: 'How the alert is called in the dashboard',
+					description: 'How the monitor is called in the dashboard',
 				},
 				{
 					displayName: 'Number Comes To',

@@ -28,9 +28,9 @@ Only when there is neither, say that Social Scraper has to be connected (https:/
 - **New ads of a Facebook page**: `list_posts` with `kind=ads`, `since` and the page's address, one call of 5 credits. Not `search` with `kind=ads`: that goes by words, over every advertiser, and misses the page's own. Not the whole list without `since`: a large advertiser has hundreds.
 - **What people say about a name or a subject**: one `search` with `networks` and `since`. Read what came before you search again; two or three wordings are enough for a daily check. Each network with a find is paid.
 - **Creators on a subject, of a size**: `search` with `kind=posts` and `since` a month ago, in two or three wordings: whoever wrote these posts is active and on the subject. Then their sizes by one `read_many` of `get_profile`, and the posts of the few that fit by another. `kind=profiles` goes by the name of the account: good for finding one you know of, poor for a subject.
-- **What people complain about in a field, or a business idea**: find 3 to 7 communities of those people, not of sellers to them (on Reddit mostly, `search` with `kind=communities`); read their top posts of the month and the year, `search` inside them for complaint words, then the comments of the most answered. Group by problem, count different people, quote with links, note the money and what they use now. It is a sample: demand is proved by talking to them. To get it each week by itself: an alert with `watch=problems`.
+- **What people complain about in a field, or a business idea**: find 3 to 7 communities of those people, not of sellers to them (on Reddit mostly, `search` with `kind=communities`); read their top posts of the month and the year, `search` inside them for complaint words, then the comments of the most answered. Group by problem, count different people, quote with links, note the money and what they use now. It is a sample: demand is proved by talking to them. To get it each week by itself: a monitor with `watch=problems`.
 - **A video**: `get_transcript` when its words are enough, `get_video` when the picture matters.
-- **To be told of what comes later**: `create_alert` checks on its own, day and night, with no run of yours. Make one only on the person's yes.
+- **To be told of what comes later**: a monitor, made by `create_alert`, checks on its own, day and night, with no run of yours. Make one only on the person's yes.
 
 On a schedule: ask for the time since the last run, not more, and tell the person what a run costs before you set it up. An empty answer is a result: say that nothing is new. `not_known` names what a network does not give: pass that on, never fill it in.
 
@@ -66,7 +66,7 @@ curl -sG https://api.socialscraper.ai/v1/posts -H "Authorization: Bearer $SOCIAL
 | What is seen in it | `/v1/video` | up to 12 stills in the price; `every_s=1` with `from_s`, `to_s` looks closer, 1 credit for each still past 12, 60 a call; `listen=true` writes the speech down when it has no captions; `describe=true` has it watched whole, for more credits; `max_credits` |
 | The files of a post | `/v1/media` | the links work for an hour; with `ffmpeg` here you can cut the video yourself; a video’s link redirects: `curl -L` |
 | What is popular now | `/v1/trending?network=...` | `region=US` (X, YouTube, TikTok, Pinterest) |
-| To be told of what comes later: new posts, comments, followers, a number that changes, a weekly report of what people complain about | `POST /v1/alerts` | it checks on its own and tells by email, Telegram, Slack, Discord or a webhook; https://socialscraper.ai/docs/alerts |
+| To be told of what comes later: new posts, comments, followers, a number that changes, a weekly report of what people complain about | `POST /v1/alerts` | it checks on its own and tells by email, Telegram, Slack, Discord or a webhook (a monitor; in the API it is called an alert); https://socialscraper.ai/docs/monitoring |
 
 What each network offers, in which `kind` and `sort`, and for how many credits: `GET /v1/capabilities` (free, no key). Read it before an unusual call or a dear one.
 

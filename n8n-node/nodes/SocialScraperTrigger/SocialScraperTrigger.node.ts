@@ -52,7 +52,7 @@ export class SocialScraperTrigger implements INodeType {
 		properties: [
 			{
 				displayName:
-					'Activating this workflow makes an alert in Social Scraper; each of its checks is paid from your credits. Deactivating it deletes the alert. While you listen for a test event, a sample comes at once.',
+					'Activating this workflow makes a monitor in Social Scraper; each of its checks is paid from your credits. Deactivating it deletes the monitor. While you listen for a test event, a sample comes at once.',
 				name: 'notice',
 				type: 'notice',
 				default: '',

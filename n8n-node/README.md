@@ -17,7 +17,7 @@ On a self-hosted n8n: **Settings → Community nodes → Install**, then `n8n-no
 
 1. Sign up at [socialscraper.ai](https://socialscraper.ai/signup?utm_source=n8n): a new account gets free credits, no card.
 2. Make a key on [the keys page](https://socialscraper.ai/dashboard/keys) (it starts with `ssk_`). Keep both
-   permissions ticked: **Read** for the reads, **Alerts** for the trigger.
+   permissions ticked: **Read** for the reads, **Monitors** for the trigger.
 3. In n8n make a **Social Scraper API** credential and paste the key.
 
 Each call costs a few credits, shown on [the price list](https://socialscraper.ai/pricing); a failed or empty call is free.
@@ -35,7 +35,7 @@ Each call costs a few credits, shown on [the price list](https://socialscraper.a
 | Trend | Get Many |
 | Video | Get Transcript, Watch (stills, and a model that watches it and answers your question) |
 | Batch | Create (one read over thousands of links), Get, Get Many, Get Results, Stop |
-| Alert | Create, Preview, Get, Get Many, Get Events, Pause or Resume, Delete |
+| Monitor | Create, Preview, Get, Get Many, Get Events, Pause or Resume, Delete |
 | Account | Get Usage, Get Networks |
 | Job | Get (the answer of a long read) |
 
@@ -54,7 +54,7 @@ Watches accounts, posts or words and starts the workflow for each new post, comm
 profile change, or when a number (followers, views, likes…) comes to a value. **Only When (AI)** lets AI pass on only
 what fits your words, such as *someone asks which tool to use for scheduling posts*, with its reason.
 
-Activating the workflow makes an alert in Social Scraper, and deactivating it deletes the alert. Each check is paid, so
+Activating the workflow makes a monitor in Social Scraper, and deactivating it deletes the monitor. Each check is paid, so
 **Check Every** sets the cost: 1440 minutes is one check a day. While you listen for a test event, a sample event
 comes at once. Every event is signed, and one with a wrong signature is refused. The trigger needs n8n at a public
 https address (n8n Cloud, or a self-hosted n8n with `WEBHOOK_URL` set).

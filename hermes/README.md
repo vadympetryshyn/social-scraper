@@ -33,7 +33,7 @@ hermes mcp login social-scraper
 - The package is configuration only: `plugin.json` and `mcp.json`. It ships no code, installs no dependencies and runs no shell commands.
 - Every tool call goes to `https://api.socialscraper.ai/mcp` and reaches your own Social Scraper account. The server decides the tool list at run time, so the pinned commit does not cover it.
 - Calls spend your credits. Most cost 2 to 10; the words and frames of a long video cost more. A call that fails or finds nothing is free.
-- An alert keeps checking, and spending credits, until you pause or delete it.
+- A monitor keeps checking, and spending credits, until you pause or delete it.
 - The server is marked `untrusted`, so Hermes asks before every call, reads too, and refuses them in one-shot (`hermes -z`) and scheduled runs. Answer **Always** once for each tool you want a schedule to use (or add `mcp:social-scraper/<tool>` to `command_allowlist`). Each call spends credits.
 - It reads public data only. It posts nothing and asks for no social account.
 - Hermes stores the OAuth tokens. The package sends no telemetry.
