@@ -20,6 +20,10 @@ export const calls = {
     "method": "GET",
     "path": "/v1/post"
   },
+  "getProduct": {
+    "method": "GET",
+    "path": "/v1/product"
+  },
   "listComments": {
     "method": "GET",
     "path": "/v1/comments"

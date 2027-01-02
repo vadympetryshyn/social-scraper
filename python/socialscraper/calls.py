@@ -203,6 +203,26 @@ class Client(Caller):
         """
         return self._call("GET", "/v1/post", {"target": target, "network": network, "completeness": completeness, "max_age_s": max_age_s})
 
+    def get_product(
+        self,
+        target: str,
+        *,
+        network: Network | None = None,
+        region: str | None = None,
+        max_age_s: int | None = None,
+    ) -> GetProductAnswer:
+        """A TikTok Shop product: its name, prices of each variant, pictures, description, rating, reviews and sold count, stock, category, details and the shop that sells it, as its storefront shows them. A share link (vm.tiktok.com) leads to it too. 2 credits; 9 in Britain's storefront (GB). Only on TikTok.
+
+        target: The product's link: its share link (vm.tiktok.com/…), shop.tiktok.com/<storefront>/pdp/…, tiktok.com/view/product/…; or its
+            id with `network`.
+        network: Needed only when `target` is not a URL.
+        region: The storefront, two letters, such as GB, where the link names none or only its id is given: US when left out. A link's own
+            storefront stands.
+        max_age_s: The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always
+            anew. 120 when left out. An answer you paid for, asked again while it holds, is free.
+        """
+        return self._call("GET", "/v1/product", {"target": target, "network": network, "region": region, "max_age_s": max_age_s})
+
     def list_comments(
         self,
         target: str,

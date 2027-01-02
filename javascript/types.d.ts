@@ -331,6 +331,12 @@ export interface GetPostAnswer {
   meta: Meta;
 }
 
+export interface GetProductAnswer {
+  data: Product;
+  page: Page | null;
+  meta: Meta;
+}
+
 export interface GetProfileAnswer {
   data: Profile;
   page: Page | null;
@@ -393,7 +399,7 @@ export interface Job {
 }
 
 export interface JobAnswer {
-  data: Profile | AccountState[] | Post[] | Post | Comment[] | Profile[] | AccountId[] | Relation | Trend[] | Job[] | Video | PostFiles;
+  data: Profile | AccountState[] | Post[] | Post | Product | Comment[] | Profile[] | AccountId[] | Relation | Trend[] | Job[] | Video | PostFiles;
   page: Page | null;
   meta: Meta;
 }
@@ -658,6 +664,45 @@ export interface Problem {
   read: number;
 }
 
+export interface Product {
+  /** What row this is: `product`. */
+  type: "product";
+  network: Network;
+  id: string;
+  url: string;
+  /** The storefront it was read in, two letters, such as GB: prices and stock are that one's. */
+  country: string | null;
+  title: string | null;
+  brand: string | null;
+  description: string | null;
+  /** Of every price, such as GBP. */
+  currency: string | null;
+  /** The lowest price of its variants now. */
+  price: number | null;
+  /** The highest, where its variants differ. */
+  max_price: number | null;
+  /** The lowest before a discount, where there is one. */
+  original_price: number | null;
+  /** How many were sold, as the storefront counts them. */
+  sold: number | null;
+  /** Of 5. */
+  rating: number | null;
+  reviews: number | null;
+  in_stock: boolean | null;
+  /** Of all its variants together. */
+  stock: number | null;
+  images: Media[];
+  /** Its categories, broadest first. */
+  category: string[];
+  /** What the shop says of it by name, such as {"Material": "Plastic"}. */
+  specs: Record<string, string>;
+  variants: Variant[];
+  /** The shop that sells it: `followers` are the shop's. */
+  seller: Author | null;
+  /** What one storefront gives beside: the shop's rating, products and sales, shipping, the discount. */
+  extra: Record<string, unknown>;
+}
+
 export interface Profile {
   /** What row this is: `post`, `profile`, `comment`, `trend` or `job`. */
   type: "profile";
@@ -843,6 +888,17 @@ export interface Usage {
   data: Spent;
 }
 
+export interface Variant {
+  id: string | null;
+  /** What sets it apart, such as {"Color": "Black", "Size": "M"}. */
+  options: Record<string, string>;
+  price: number | null;
+  /** Before a discount, where there is one. */
+  original_price: number | null;
+  stock: number | null;
+  image_url: string | null;
+}
+
 export interface Video {
   network: Network;
   id: string;
@@ -965,6 +1021,17 @@ export interface Calls {
     /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
     max_age_s?: number | null;
   }): Promise<GetPostAnswer>;
+  /** A TikTok Shop product: its name, prices of each variant, pictures, description, rating, reviews and sold count, stock, category, details and the shop that sells it, as its storefront shows them. A share link (vm.tiktok.com) leads to it too. 2 credits; 9 in Britain's storefront (GB). Only on TikTok. */
+  getProduct(question: {
+    /** The product's link: its share link (vm.tiktok.com/…), shop.tiktok.com/<storefront>/pdp/…, tiktok.com/view/product/…; or its id with `network`. */
+    target: string;
+    /** Needed only when `target` is not a URL. */
+    network?: Network | null;
+    /** The storefront, two letters, such as GB, where the link names none or only its id is given: US when left out. A link's own storefront stands. */
+    region?: string | null;
+    /** The oldest answer that will do, in seconds: one read earlier is read again now, `not_found` and `private` too. 0: always anew. 120 when left out. An answer you paid for, asked again while it holds, is free. */
+    max_age_s?: number | null;
+  }): Promise<GetProductAnswer>;
   /** Comments on a post, each with the comment it answers. A link to one Reddit comment gives it with the answers to it. */
   listComments(question: {
     /** The post's URL. Its id with `network` works too, but not on Bluesky, Mastodon, Telegram or Snapchat. */

@@ -7,11 +7,12 @@ __all__ = [
     "Network", "AccountId", "AccountState", "AiLabel", "AlertAnswer", "AlertOut", "AlertsAnswer", "Applied", "Author", "BatchAnswer",
     "BatchItemOut", "BatchItemsAnswer", "BatchOptions", "BatchOut", "BatchesAnswer", "Capabilities", "Changed", "Choice", "Comment",
     "Counts", "DayOfUse", "Description", "Error", "EventOut", "Events", "EventsMeta", "File", "FilterOffer", "Frame", "GetMediaAnswer",
-    "GetPostAnswer", "GetProfileAnswer", "GetProfilesAnswer", "GetRelationAnswer", "GetTranscriptAnswer", "GetTrendingAnswer",
-    "GetVideoAnswer", "Interest", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer", "ListConnectionsAnswer", "ListPostsAnswer",
-    "ManyAnswer", "Media", "Meta", "Metrics", "Missing", "Named", "Number", "Offer", "Page", "PlaceOut", "Point", "Post", "PostFiles",
-    "Preview", "PreviewAnswer", "Previewed", "Problem", "Profile", "Quote", "Reach", "Relation", "Sample", "Scene", "SearchAnswer",
-    "Segment", "Spent", "TestAnswer", "TopUpLink", "TopUpLinkAnswer", "Transcript", "Trend", "Tried", "Usage", "Video",
+    "GetPostAnswer", "GetProductAnswer", "GetProfileAnswer", "GetProfilesAnswer", "GetRelationAnswer", "GetTranscriptAnswer",
+    "GetTrendingAnswer", "GetVideoAnswer", "Interest", "Job", "JobAnswer", "Leg", "Link", "ListCommentsAnswer", "ListConnectionsAnswer",
+    "ListPostsAnswer", "ManyAnswer", "Media", "Meta", "Metrics", "Missing", "Named", "Number", "Offer", "Page", "PlaceOut", "Point",
+    "Post", "PostFiles", "Preview", "PreviewAnswer", "Previewed", "Problem", "Product", "Profile", "Quote", "Reach", "Relation",
+    "Sample", "Scene", "SearchAnswer", "Segment", "Spent", "TestAnswer", "TopUpLink", "TopUpLinkAnswer", "Transcript", "Trend", "Tried",
+    "Usage", "Variant", "Video",
 ]
 
 Network = Literal[
@@ -357,6 +358,12 @@ class GetPostAnswer(TypedDict):
     meta: Meta
 
 
+class GetProductAnswer(TypedDict):
+    data: Product
+    page: Page | None
+    meta: Meta
+
+
 class GetProfileAnswer(TypedDict):
     data: Profile
     page: Page | None
@@ -420,7 +427,7 @@ class Job(TypedDict):
 
 
 class JobAnswer(TypedDict):
-    data: Profile | list[AccountState] | list[Post] | Post | list[Comment] | list[Profile] | list[AccountId] | Relation | list[Trend] | list[Job] | Video | PostFiles
+    data: Profile | list[AccountState] | list[Post] | Post | Product | list[Comment] | list[Profile] | list[AccountId] | Relation | list[Trend] | list[Job] | Video | PostFiles
     page: Page | None
     meta: Meta
 
@@ -693,6 +700,45 @@ class Problem(TypedDict):
     read: int
 
 
+class Product(TypedDict):
+    #: What row this is: `product`.
+    type: Literal["product"]
+    network: Network
+    id: str
+    url: str
+    #: The storefront it was read in, two letters, such as GB: prices and stock are that one's.
+    country: str | None
+    title: str | None
+    brand: str | None
+    description: str | None
+    #: Of every price, such as GBP.
+    currency: str | None
+    #: The lowest price of its variants now.
+    price: float | None
+    #: The highest, where its variants differ.
+    max_price: float | None
+    #: The lowest before a discount, where there is one.
+    original_price: float | None
+    #: How many were sold, as the storefront counts them.
+    sold: int | None
+    #: Of 5.
+    rating: float | None
+    reviews: int | None
+    in_stock: bool | None
+    #: Of all its variants together.
+    stock: int | None
+    images: list[Media]
+    #: Its categories, broadest first.
+    category: list[str]
+    #: What the shop says of it by name, such as {"Material": "Plastic"}.
+    specs: dict[str, str]
+    variants: list[Variant]
+    #: The shop that sells it: `followers` are the shop's.
+    seller: Author | None
+    #: What one storefront gives beside: the shop's rating, products and sales, shipping, the discount.
+    extra: dict[str, Any]
+
+
 class Profile(TypedDict):
     #: What row this is: `post`, `profile`, `comment`, `trend` or `job`.
     type: Literal["profile"]
@@ -879,6 +925,17 @@ class Tried(TypedDict):
 
 class Usage(TypedDict):
     data: Spent
+
+
+class Variant(TypedDict):
+    id: str | None
+    #: What sets it apart, such as {"Color": "Black", "Size": "M"}.
+    options: dict[str, str]
+    price: float | None
+    #: Before a discount, where there is one.
+    original_price: float | None
+    stock: int | None
+    image_url: str | None
 
 
 class Video(TypedDict):
